@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1f3a5f">
+<meta name="theme-color" content="#dcf2e6">
 <title>정기고사 관리 시스템</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f3a5f'/%3E%3Cpath d='M9 9h14M9 15h14M9 21h9' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%237b5ad6'/%3E%3Cpath d='M9 10.5h14M9 16h8M9 21.5h6' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M19 21l2.4 2.4L26 18.6' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <!-- ================== 서버 연결 설정 (설치 안내서 3단계) ================== -->
 <script>
 window.EXAM_CONFIG = {
@@ -21,8 +21,8 @@ window.EXAM_CONFIG = {
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
 :root{
-  --bg:#f4f6f9; --panel:#fff; --ink:#1b2430; --sub:#5b6778; --line:#dde3ea; --line2:#eef1f5;
-  --pri:#1f3a5f; --pri2:#2c5282; --pri-soft:#e8eef7; --acc:#0f766e; --acc-soft:#e6f4f2;
+  --bg:#f7f8fb; --panel:#fff; --ink:#1b2430; --sub:#5b6778; --line:#dde3ea; --line2:#eef1f5;
+  --pri:#2e9d6a; --pri2:#25845a; --pri-soft:#e7f6ee; --hdr:#dcf2e6; --hdr-ink:#1d5c40; --acc:#7b5ad6; --acc-soft:#f0ebfc;
   --warn:#b45309; --warn-soft:#fef3e2; --bad:#c2410c; --bad-soft:#fdecea; --ok:#15803d; --ok-soft:#e8f6ec; --th:#e8590c; --th-soft:#fff1e6;
   --r:10px; --sh:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
 }
@@ -60,15 +60,15 @@ label.f>input,label.f>select{color:var(--ink);font-size:14px}
 
 /* layout */
 #app{max-width:1280px;margin:0 auto;padding:0 16px 60px}
-header.top{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;margin:0 -16px;padding:10px 16px}
+header.top{position:sticky;top:0;z-index:20;background:var(--hdr);color:var(--hdr-ink);margin:0 -16px;padding:10px 16px;border-bottom:1px solid rgba(0,0,0,.05);transition:background .2s}
 header.top .inner{max-width:1248px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header.top .ttl{font-weight:700;font-size:16px}
 header.top .sch{opacity:.85;font-size:13px}
-header.top .pill{background:rgba(255,255,255,.14);border-radius:99px;padding:3px 10px;font-size:12px;display:inline-flex;gap:6px;align-items:center}
+header.top .pill{background:rgba(255,255,255,.7);border-radius:99px;padding:3px 10px;font-size:12px;display:inline-flex;gap:6px;align-items:center}
 header.top .dot{width:8px;height:8px;border-radius:50%;background:#9ca3af}
 header.top .dot.on{background:#4ade80}
-header.top .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
-header.top .btn:hover{background:rgba(255,255,255,.12)}
+header.top .btn{background:rgba(255,255,255,.75);color:var(--hdr-ink);border-color:rgba(0,0,0,.08)}
+header.top .btn:hover{background:#fff}
 .adminbadge{background:#fbbf24!important;color:#3b2a00!important;font-weight:700}
 nav.tabs{display:flex;gap:4px;margin:14px 0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
 nav.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--sub);font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
@@ -111,9 +111,7 @@ table.t td.c,table.t th.c{text-align:center}
 .drop b{color:var(--pri)}
 
 /* login */
-.login{max-width:440px;margin:8vh auto;padding:0 16px}
-.login .card{padding:26px}
-.login h1{font-size:22px;color:var(--pri)}
+
 .codebox{font:700 24px/1.2 ui-monospace,Consolas,monospace;letter-spacing:2px;background:var(--pri-soft);padding:12px;border-radius:8px;text-align:center;color:var(--pri)}
 .demo-banner{background:#fff7e6;border:1px solid #f5d7a8;color:#7c3d0a;border-radius:8px;padding:10px 12px;font-size:12.5px;margin-bottom:12px}
 
@@ -368,6 +366,46 @@ table.ml2 td.att.on{background:var(--ok-soft);color:var(--ok);font-weight:700;fo
 .pl-step{display:inline-flex;align-items:center;gap:4px;margin-left:6px}
 .pl-step b{min-width:34px;text-align:center}
 
+/* 시작 화면 */
+.gate{max-width:980px;margin:6vh auto;padding:0 16px}
+.gate-wrap{display:grid;grid-template-columns:1.15fr 1fr;background:var(--panel);border-radius:16px;box-shadow:0 10px 30px rgba(16,40,36,.10);overflow:hidden}
+.gate-intro{background:linear-gradient(160deg,var(--pri) 0%,#0c3a35 100%);color:#fff;padding:34px 32px}
+.gate-logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;letter-spacing:-.3px;color:#cfe9e4}
+.gate-logo span{color:#fff}
+.gate-lead{margin:18px 0 22px;font-size:15px;line-height:1.6;opacity:.92}
+.gate-roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gate-roles div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:10px 12px}
+.gate-roles b{display:block;font-size:13.5px;margin-bottom:3px}
+.gate-roles span{font-size:12px;opacity:.85;line-height:1.45;display:block}
+.gate-card{padding:34px 30px}
+.gate-card h2{font-size:20px;margin:2px 0 14px}
+.gate-step{display:inline-block;font-size:11px;font-weight:700;color:var(--pri);background:var(--pri-soft);border-radius:99px;padding:2px 10px}
+.gate-new{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
+.gate-list{padding-left:18px;margin:4px 0 14px;line-height:1.7}
+.gate-foot{text-align:center;margin-top:14px}
+@media(max-width:760px){.gate{margin:16px auto}.gate-wrap{grid-template-columns:1fr}.gate-intro{padding:20px}.gate-lead{margin:10px 0 0;font-size:13.5px}.gate-roles{display:none}.gate-card{padding:22px 20px}}
+
+/* 큰 탭마다 다른 색 (담임=연두, 감독=보라, 고사본부=분홍, 설정=하늘) */
+body[data-tab="ht"]{--pri:#2e9d6a;--pri2:#25845a;--pri-soft:#e7f6ee;--hdr:#dcf2e6;--hdr-ink:#1d5c40}
+body[data-tab="sv"]{--pri:#7b5ad6;--pri2:#6845c6;--pri-soft:#f0ebfc;--hdr:#ebe4fb;--hdr-ink:#47308f}
+body[data-tab="hq"]{--pri:#d24f80;--pri2:#b93c6b;--pri-soft:#fdebf2;--hdr:#fbe2ec;--hdr-ink:#8a2450}
+body[data-tab="admin"]{--pri:#3a8fc2;--pri2:#2b78a8;--pri-soft:#e6f2fa;--hdr:#dfeefa;--hdr-ink:#1d4f73}
+nav.tabs button[data-v="ht"]{--tc:#2e9d6a} nav.tabs button[data-v="sv"]{--tc:#7b5ad6} nav.tabs button[data-v="hq"]{--tc:#d24f80} nav.tabs button[data-v="admin"]{--tc:#3a8fc2}
+nav.tabs button.on{color:var(--tc)!important;border-bottom-color:var(--tc)!important}
+nav.tabs button[data-v]::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tc);margin-right:6px;vertical-align:1px;opacity:.85}
+/* 시작 화면: 연두·보라·분홍 파스텔 */
+.gate-intro{background:linear-gradient(150deg,#d9f2e5 0%,#e9e2fb 55%,#fbe1ec 100%)!important;color:#2b2f45!important}
+.gate-logo{color:#2e9d6a!important}.gate-logo span{color:#2b2f45!important}
+.gate-roles div{background:rgba(255,255,255,.6)!important;border-color:rgba(255,255,255,.9)!important}
+.gate-roles div:nth-child(1) b{color:#2e9d6a}.gate-roles div:nth-child(2) b{color:#7b5ad6}.gate-roles div:nth-child(3) b{color:#d24f80}.gate-roles div:nth-child(4) b{color:#3a8fc2}
+body[data-tab="gate"]{--pri:#7b5ad6;--pri2:#6845c6;--pri-soft:#f0ebfc}
+
+.gate-name{display:flex;flex-direction:column;line-height:1.15}
+.gate-name b{font-size:22px;letter-spacing:-.3px}
+.gate-name small{font-size:12.5px;font-weight:600;opacity:.75;letter-spacing:0}
+header.top .ttl{display:inline-flex;align-items:baseline;gap:8px;font-size:18px;letter-spacing:.5px}
+header.top .ttl small{font-size:12px;font-weight:600;opacity:.75;letter-spacing:0}
+
 </style>
 </head>
 <body>
@@ -581,7 +619,11 @@ table.ml2 td.att.on{background:var(--ok-soft);color:var(--ok);font-weight:700;fo
     for (const sub of subjects || []) if ((gd.enroll[sub] || []).includes(sid)) return sub;
     return null;
   }
-  const classRooms = gd => [...new Set(active(gd).map(s => s.cls))].sort(cmpNum).map(c => gd.grade + '-' + c);
+  // 반별 시험 교실 (부정행위 방지로 다른 학년 교실에서 볼 때 등) — 앱에서 setRoomMap으로 넣어 줌
+  let ROOMMAP = {};
+  const setRoomMap = m => { ROOMMAP = m || {}; };
+  const homeRoom = (g, c) => ((ROOMMAP[g] || {})[c]) || (g + '-' + c);
+  const classRooms = gd => [...new Set(active(gd).map(s => s.cls))].sort(cmpNum).map(c => homeRoom(gd.grade, c));
 
   // 그날 그 학년 마지막 시험 교시 (이후 = 하교)
   function lastExamPeriod(gradeSlots, day) {
@@ -610,7 +652,7 @@ table.ml2 td.att.on{background:var(--ok-soft);color:var(--ok);font-weight:700;fo
       for (const c of Object.keys(byCls).map(Number).sort(cmpNum)) {
         const list = byCls[c];
         const takers = list.filter(s => subjOf[s.id] !== '자습'), rest = list.filter(s => subjOf[s.id] === '자습');
-        [...takers, ...rest].forEach((s, i) => rows.push([s.id, subjOf[s.id], gd.grade + '-' + c, i + 1]));
+        [...takers, ...rest].forEach((s, i) => rows.push([s.id, subjOf[s.id], homeRoom(gd.grade, c), i + 1]));
       }
       return { rows, overflow: 0 };
     }
@@ -717,7 +759,7 @@ table.ml2 td.att.on{background:var(--ok-soft);color:var(--ok);font-weight:700;fo
       let room = Object.keys(vote).sort((a, b) => vote[b] - vote[a])[0];
       if (!room) {
         const cnt = {}; same.forEach(r => cnt[r[2]] = (cnt[r[2]] || 0) + 1);
-        room = Object.keys(cnt).sort((a, b) => cnt[a] - cnt[b])[0] || (gd.grade + '-' + stu.cls);
+        room = Object.keys(cnt).sort((a, b) => cnt[a] - cnt[b])[0] || homeRoom(gd.grade, stu.cls);
       }
       const seat = Math.max(0, ...sl.rows.filter(r => r[2] === room).map(r => r[3] || 0)) + 1;
       sl.rows.push([stu.id, subj, room, seat]);
@@ -769,7 +811,7 @@ table.ml2 td.att.on{background:var(--ok-soft);color:var(--ok);font-weight:700;fo
 
   const API = {
     S, N, norm, STUDY, slotKey, parseSlotKey, sidOf, parseNice, parseExamFile, parseDateText,
-    active, subjectInfo, slotConflicts, subjectOfStudent, classRooms, lastExamPeriod,
+    active, subjectInfo, slotConflicts, subjectOfStudent, classRooms, homeRoom, setRoomMap, lastExamPeriod,
     buildSlot, buildAssignments, studentLastPeriods, addStudentToAssign, removeStudentFromAssign, seatGrid, colPattern, parsePattern
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.Core = API;
@@ -806,7 +848,7 @@ table.ml2 td.att.on{background:var(--ok-soft);color:var(--ok);font-weight:700;fo
   const now = () => new Date().toISOString();
   const rnd = n => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const b = crypto.getRandomValues(new Uint8Array(n)); for (const x of b) s += a[x % 32]; return s; };
   async function sha(t) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
-  function school(db, code) { const s = db.schools[String(code || '').trim().toUpperCase()]; if (!s) throw new Error('학교코드를 확인하세요'); return s; }
+  function school(db, code) { const s = db.schools[String(code || '').trim().toUpperCase()]; if (!s) throw new Error('접속 코드를 확인하세요'); return s; }
   function admin(db, code, token) {
     const s = school(db, code), ss = db.sessions[token];
     if (!ss || ss.code !== s.code || ss.exp < Date.now()) throw new Error('관리자 로그인이 필요합니다(세션 만료)');
@@ -1052,11 +1094,11 @@ async function loadDocs(keys) {
   const rows = await rpc('get_docs', { p_keys: keys || null });
   if (!keys) { St.docs = {}; St.vers = {}; }
   for (const r of rows) { St.docs[r.key] = r.data; St.vers[r.key] = r.updated_at; }
-  St.memo = {};
+  St.memo = {}; Core.setRoomMap((St.docs.roommap || {}).map);
 }
 async function saveDoc(key, data) {
   const at = await rpc('put_doc', { p_token: St.token, p_key: key, p_data: data });
-  St.docs[key] = data; St.vers[key] = at; St.memo = {};
+  St.docs[key] = data; St.vers[key] = at; St.memo = {}; if (key === 'roommap') Core.setRoomMap(data.map);
   Api.rtSend({ t: 'doc', key });
 }
 async function deleteDoc(key) {
@@ -1121,33 +1163,41 @@ async function logout(auto) {
   if (auto) toast(`${IDLE_MIN}분 동안 사용이 없어 자동 로그아웃되었습니다.`);
 }
 
+const APP_NAME = '정기고사 관리 시스템', APP_SUB = '';
 function renderLogin(mode) {
+  document.body.dataset.tab = 'gate';
   const last = (() => { try { return localStorage.getItem('exam_last_code') || ''; } catch (e) { return ''; } })();
-  const demo = !Api.configured ? `<div class="demo-banner"><b>체험 모드</b> · 서버(Supabase)가 연결되지 않아 데이터가 <b>이 브라우저에만</b> 저장됩니다. 실제 운영 전 설치 안내서에 따라 서버를 연결하세요.</div>` : '';
+  const demo = !Api.configured ? `<div class="demo-banner"><b>체험 모드</b> · 서버가 연결되지 않아 이 브라우저에만 저장됩니다.</div>` : '';
   let body;
   if (mode === 'create') {
-    body = `<h1>새 학교 만들기</h1>
-      <p class="muted small">학교코드는 선생님들이 함께 쓰는 접속 코드이고, <b>관리자 비밀번호</b>는 고사 담당자만 알고 있어야 합니다. 설정 탭은 관리자 비밀번호로만 열립니다.</p>
+    body = `<div class="gate-step">학교 등록</div><h2>우리 학교 등록하기</h2>
+      <p class="small muted">등록하면 선생님들이 함께 쓰는 <b>접속 코드</b>가 만들어집니다. <b>관리자 비밀번호</b>는 고사 담당자만 알고, 설정 화면을 열 때 씁니다.</p>
       <div class="col"><label class="f">학교 이름<input id="c-name" type="text" placeholder="예: ○○고등학교"></label>
       <label class="f">관리자 비밀번호 (6자 이상)<input id="c-pw" type="password" autocomplete="new-password"></label>
-      <label class="f">관리자 비밀번호 확인<input id="c-pw2" type="password" autocomplete="new-password"></label>
-      <div class="row" style="margin-top:6px"><button class="btn" data-act="login-back">돌아가기</button><button class="btn pri grow" data-act="create-school" style="justify-content:center">학교코드 발급</button></div></div>`;
+      <label class="f">비밀번호 다시 입력<input id="c-pw2" type="password" autocomplete="new-password"></label>
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="login-back">← 이전</button><button class="btn pri grow" data-act="create-school" style="justify-content:center">등록하고 접속 코드 받기</button></div></div>`;
   } else if (mode && mode.created) {
-    body = `<h1>학교코드가 발급되었습니다</h1>
+    body = `<div class="gate-step">등록 완료</div><h2>우리 학교 접속 코드</h2>
       <div class="codebox" id="newcode">${esc(mode.created)}</div>
-      <div class="row" style="margin:10px 0"><button class="btn" data-act="copy" data-v="${esc(mode.created)}">복사</button></div>
-      <p class="small">이 코드는 <b>우리 학교 선생님께만</b> 공유하세요. 관리자 비밀번호는 고사 담당자만 보관하세요. 둘 다 분실하면 복구할 수 없으니 꼭 적어 두세요.</p>
-      <button class="btn pri" data-act="enter-code" data-v="${esc(mode.created)}" style="width:100%;justify-content:center">이 코드로 시작하기</button>`;
+      <div class="row" style="margin:10px 0"><button class="btn sm" data-act="copy" data-v="${esc(mode.created)}">코드 복사</button></div>
+      <ul class="small gate-list"><li>접속 코드는 <b>우리 학교 선생님께만</b> 알려 주세요.</li><li>관리자 비밀번호는 고사 담당자만 보관하세요.</li><li>둘 다 잃어버리면 되찾을 수 없으니 따로 적어 두세요.</li></ul>
+      <button class="btn pri" data-act="enter-code" data-v="${esc(mode.created)}" style="width:100%;justify-content:center">접속하기 →</button>`;
   } else {
-    body = `<h1>정기고사 관리 시스템</h1><p class="muted">학교코드를 입력하여 시작하세요</p>
-      <div class="col"><label class="f">학교코드<input id="l-code" type="text" value="${esc(last)}" autocomplete="off" style="text-transform:uppercase;letter-spacing:1px"></label>
-      <button class="btn pri" data-act="login" style="justify-content:center">시작하기</button></div>
-      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
-      <p class="small muted" style="margin:0 0 6px">우리 학교가 처음 사용하나요? (이미 사용 중이면 고사 담당 선생님께 코드를 받으세요)</p>
-      <button class="btn" data-act="login-create">+ 새 학교 만들기 (학교코드 발급)</button>`;
+    body = `<div class="gate-step">접속</div><h2>학교 접속</h2>
+      <label class="f">접속 코드<input id="l-code" type="text" value="${esc(last)}" autocomplete="off" placeholder="고사 담당 선생님께 받은 코드" style="text-transform:uppercase;letter-spacing:1px"></label>
+      <button class="btn pri" data-act="login" style="justify-content:center;width:100%;margin-top:10px">접속하기 →</button>
+      <div class="gate-new"><span class="small muted">처음 쓰는 학교인가요?</span><button class="btn sm" data-act="login-create">학교 등록하기</button></div>
+      <p class="tiny muted" style="margin:6px 0 0">이미 쓰고 있는 학교라면 새로 등록하지 말고 고사 담당 선생님께 코드를 받으세요.</p>`;
   }
-  $('#login').innerHTML = `<div class="login">${demo}<div class="card">${body}</div>
-    <p class="tiny muted" style="text-align:center">학생 정보는 학년·반·번호·이름·수강과목·시험 배치·결시 기록·급식 신청 여부만 다룹니다.<br><a href="privacy.html" target="_blank" rel="noopener"><b>개인정보 처리방침</b></a></p></div>`;
+  const roles = [['담임교사', '우리 반 결시·급식 신청, 반별 배정표, 개인 시간표'], ['감독교사', '시험실 결시 확인, 자리배치표, 급식 출석부'], ['고사본부', '전체 결시·급식 현황, 시험실 배치 확인'], ['고사 담당자', '명단 등록, 시험 시간표 작성, 시험실·좌석 배치']];
+  $('#login').innerHTML = `<div class="gate">${demo}
+    <div class="gate-wrap">
+      <section class="gate-intro"><div class="gate-logo"><svg viewBox="0 0 32 32" width="34" height="34"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M9 10.5h14M9 16h8M9 21.5h6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M19 21l2.4 2.4L26 18.6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="gate-name"><b>${APP_NAME}</b>${APP_SUB ? `<small>${APP_SUB}</small>` : ''}</span></div>
+        <p class="gate-lead">시험 시간표부터 시험실 배치, 결시·급식 확인까지<br>학교 정기고사 운영을 한곳에서.</p>
+        <div class="gate-roles">${roles.map(([t, d]) => `<div><b>${t}</b><span>${d}</span></div>`).join('')}</div></section>
+      <section class="gate-card">${body}</section>
+    </div>
+    <p class="tiny muted gate-foot">다루는 학생 정보: 학년·반·번호·이름·수강과목·시험 배치·결시 기록·급식 신청 여부 · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보 처리방침</b></a></p></div>`;
   const inp = $('#l-code'); if (inp) { inp.focus(); inp.addEventListener('keydown', e => { if (e.key === 'Enter') A.login(); }); }
 }
 
@@ -1155,7 +1205,7 @@ function renderLogin(mode) {
 function hdr() {
   const el = $('#hdr'); if (!el) return;
   const t = P().title || '정기고사';
-  el.innerHTML = `<div class="inner"><span class="ttl">정기고사 관리 시스템</span><span class="sch">${esc(St.name)} · ${esc(t)}</span>
+  el.innerHTML = `<div class="inner"><span class="ttl">${APP_NAME}${APP_SUB ? `<small>${APP_SUB}</small>` : ''}</span><span class="sch">${esc(St.name)} · ${esc(t)}</span>
     <span class="right"></span>
     <span class="pill"><span class="dot ${St.online ? 'on' : ''}"></span>${St.online ? '연결됨' : '연결 중'}</span>
     <span class="pill">${St.presence}명 접속</span>
@@ -1179,6 +1229,8 @@ function render() {
   if (!St.code) return;
   hdr();
   if (!TABS.some(t => t[0] === St.tab)) St.tab = 'ht';
+  document.body.dataset.tab = St.tab;   // 큰 탭마다 색
+  Core.setRoomMap((St.docs.roommap || {}).map);
   $('#tabs').innerHTML = TABS.map(([k, n]) => `<button class="${St.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${n}${k === 'admin' && !St.token ? '<span class="lock">🔒</span>' : ''}</button>`).join('');
   const view = curView(), root = $('#view');
   // 역할에 따라 화면 방식 고정
@@ -1567,7 +1619,7 @@ function cbData(g, c, day) {
   return { list, pers, cells, sum };
 }
 function cbBlock(g, c, day, print) {
-  const { pers, cells, sum } = cbData(g, c, day), my = `${g}-${c}`;
+  const { pers, cells, sum } = cbData(g, c, day), my = Core.homeRoom(g, c);
   const t = esc(P().title || '정기고사');
   if (!pers.length) return `<div class="${print ? 'pg' : 'screen-pg'}"><h1 style="font-size:17px">${t} · ${g}학년 ${c}반 · ${day}일차</h1><p class="muted">이 날은 ${g}학년 시험이 없습니다.</p></div>`;
   const sumHtml = sum.map(x => `<div class="cb-sum"><b>${x.p}교시</b> ${Object.entries(x.by).sort((a, b) => (a[0] === '자습') - (b[0] === '자습') || b[1].n - a[1].n).map(([k, v]) => `<span class="${k === '자습' ? 'cb-st' : ''}">${esc(k)} ${v.n}명<small>(${Object.entries(v.rooms).sort((a, b) => natCmp(a[0], b[0])).map(([r, n]) => `${esc(r)}${Object.keys(v.rooms).length > 1 ? ' ' + n : ''}`).join(', ')})</small></span>`).join(' · ')}${x.home ? ` · <span class="cb-st">하교 ${x.home}명</span>` : ''}</div>`).join('');
@@ -1581,7 +1633,7 @@ function cbBlock(g, c, day, print) {
 }
 // 전체 일차 한눈에: 학생 × (일차·교시) — 칸 안에 과목 / 시험실·좌석 두 줄
 function cbAllBlock(g, c, print) {
-  const my = `${g}-${c}`, t = esc(P().title || '정기고사');
+  const my = Core.homeRoom(g, c), t = esc(P().title || '정기고사');
   const ds = days().filter(d => periodsOfDay(g, d.day).length).map(d => ({ d, pers: periodsOfDay(g, d.day) }));
   const list = Core.active(GD(g)).filter(x => x.cls === c).sort((a, b) => a.num - b.num);
   const cols = ds.flatMap(({ d, pers }) => pers.map((p, i) => ({ day: d.day, p, first: i === 0 })));
@@ -1673,7 +1725,7 @@ A.copy = b => { navigator.clipboard?.writeText(b.dataset.v).then(() => toast('�
 A['login-create'] = () => renderLogin('create');
 A['login-back'] = () => renderLogin();
 A.login = async () => {
-  const c = ($('#l-code')?.value || '').trim().toUpperCase(); if (!c) return toast('학교코드를 입력하세요', true);
+  const c = ($('#l-code')?.value || '').trim().toUpperCase(); if (!c) return toast('접속 코드를 입력하세요', true);
   try { await busy('접속 중', () => enterSchool(c)); } catch (e) { toast(e.message, true); }
 };
 A['enter-code'] = async b => { try { await busy('접속 중', () => enterSchool(b.dataset.v)); } catch (e) { toast(e.message, true); } };
@@ -1835,7 +1887,7 @@ function vAdmin(v) {
   if (!St.token) {
     v.innerHTML = `<div class="card" style="max-width:460px;margin:30px auto">
       <h3>🔒 고사 담당자 전용</h3>
-      <p class="muted small">학생 편성·고사 시간표·시험 배치·전입/전출은 <b>관리자 비밀번호</b>를 아는 고사 담당자만 변경할 수 있습니다. (서버에서 권한을 확인하므로 학교코드만으로는 수정할 수 없습니다)</p>
+      <p class="muted small">학생 편성·고사 시간표·시험 배치·전입/전출은 <b>관리자 비밀번호</b>를 아는 고사 담당자만 변경할 수 있습니다. (서버에서 권한을 확인하므로 접속 코드만으로는 수정할 수 없습니다)</p>
       <div class="row"><input type="password" id="adm-pw" class="grow" placeholder="관리자 비밀번호" autocomplete="current-password"><button class="btn pri" data-act="admin-login">로그인</button></div>
       <p class="tiny muted" style="margin-top:10px">5번 틀리면 10분간 잠깁니다. 관리자 로그인은 3시간 동안 유지됩니다.</p></div>`;
     const i = $('#adm-pw'); i.focus(); i.addEventListener('keydown', e => { if (e.key === 'Enter') A['admin-login'](); });
@@ -2529,8 +2581,8 @@ A['tr-undo'] = async b => {
    ========================================================= */
 function sManage(v) {
   v.innerHTML = `<div class="grid2">
-  <div class="card"><h3>학교 정보</h3><p>${esc(St.name)}</p><div class="row"><span class="codebox" style="font-size:18px;padding:6px 12px">${esc(St.code)}</span><button class="btn" data-act="copy" data-v="${esc(St.code)}">학교코드 복사</button></div>
-    <p class="small muted">학교코드는 결시 입력·조회용으로 선생님들께 공유하고, 관리자 비밀번호는 공유하지 마세요.</p></div>
+  <div class="card"><h3>학교 정보</h3><p>${esc(St.name)}</p><div class="row"><span class="codebox" style="font-size:18px;padding:6px 12px">${esc(St.code)}</span><button class="btn" data-act="copy" data-v="${esc(St.code)}">접속 코드 복사</button></div>
+    <p class="small muted">접속 코드는 결시 입력·조회용으로 선생님들께 공유하고, 관리자 비밀번호는 공유하지 마세요.</p></div>
   <div class="card"><h3>관리자 비밀번호 변경</h3><div class="col">
     <input type="password" id="pw-old" placeholder="현재 비밀번호"><input type="password" id="pw-new" placeholder="새 비밀번호 (6자 이상)"><input type="password" id="pw-new2" placeholder="새 비밀번호 확인">
     <button class="btn pri" data-act="pw-change">변경</button><p class="small muted" style="margin:0">변경하면 다른 기기의 관리자 로그인은 모두 해제됩니다.</p></div></div>
@@ -2788,7 +2840,7 @@ A['rs-xlsx'] = () => withExcel('엑셀 만드는 중', async () => {
    반별 배정표 엑셀 (화면 형태 그대로)
    ========================================================= */
 function xlCbAll(ws, g, c, paper) {
-  const my = `${g}-${c}`;
+  const my = Core.homeRoom(g, c);
   const ds = cbDays(g).map(d => ({ d, pers: periodsOfDay(g, d) }));
   const cols = ds.flatMap(({ d, pers }) => pers.map((p, i) => ({ day: d, p, first: i === 0 })));
   const list = Core.active(GD(g)).filter(x => x.cls === c).sort((a, b) => a.num - b.num);
@@ -2828,7 +2880,7 @@ function xlCbAll(ws, g, c, paper) {
   ws.views = [{ state: 'frozen', xSplit: 2, ySplit: r - list.length - 1 }];
 }
 function xlCbDay(ws, g, c, day, r) {
-  const { pers, cells, sum } = cbData(g, c, day), my = `${g}-${c}`, nc = 2 + pers.length * 3;
+  const { pers, cells, sum } = cbData(g, c, day), my = Core.homeRoom(g, c), nc = 2 + pers.length * 3;
   xm(ws, r, 1, r, nc, `${P().title || '정기고사'}  반별 시험실 배정 현황`, { bold: true, size: 14, noBorder: true, h: 'left' }); r++;
   xm(ws, r, 1, r, nc, `${g}학년 ${c}반 · ${day}일차 ${fmtDate(dateOf(day))}`, { bold: true, size: 12, noBorder: true, h: 'right' }); r++;
   for (const x of sum) {
@@ -3357,10 +3409,10 @@ A['meal-print-mat'] = () => { const u = St.ui.meal; printHtml(mealAllTable(u.hg,
 const AGROUPS = [
   ['roster', '응시자 명단 관리', [['roster', '1. 학생 편성 업로드'], ['transfer', '2. 전입·전출·응시 제외'], ['special', '3. 통합지원반'], ['elist', '4. 응시자 명단 확인']]],
   ['sched', '시험 시간표 작성', [['plan', '1. 시험 일정'], ['sxsub', '2. 시험 과목 선택'], ['sxbun', '3. 묶음 과목'], ['sxcon', '4. 과목별 제약'], ['sxrun', '5. 가중치·조합 찾기'], ['tt', '6. 시간표 확인·직접 편집'], ['sxlist', '7. 학생별 응시 부담 명단']]],
-  ['place', '시험실·좌석 배치', [['place', '1. 배치 만들기'], ['move', '2. 시험실 직접 고치기'], ['seats', '3. 교실 좌석 (열별 인원)'], ['assign', '엑셀 파일로 반영 (선택)']]],
+  ['place', '시험실·좌석 배치', [['rmap', '1. 반별 시험 교실'], ['place', '2. 배치 만들기'], ['move', '3. 시험실 직접 고치기'], ['seats', '4. 교실 좌석 (열별 인원)'], ['assign', '엑셀 파일로 반영 (선택)']]],
   ['manage', '관리', [['manage', '관리 · 백업']]],
 ];
-const ADMIN_VIEWS = () => ({ roster: sRoster, plan: sPlan, tt: sTT, elist: sElist, assign: sAssign, seats: sSeats, transfer: sTransfer, special: sSpecial, manage: sManage, sxsub: sxSub, sxbun: sxBun, sxcon: sxCon, sxrun: sxRun, sxlist: sxList, place: sPlace, move: sMove });
+const ADMIN_VIEWS = () => ({ roster: sRoster, plan: sPlan, tt: sTT, elist: sElist, assign: sAssign, seats: sSeats, transfer: sTransfer, special: sSpecial, manage: sManage, sxsub: sxSub, sxbun: sxBun, sxcon: sxCon, sxrun: sxRun, sxlist: sxList, place: sPlace, move: sMove, rmap: sRoomMap });
 const groupOfSub = s => (AGROUPS.find(g => g[2].some(x => x[0] === s)) || AGROUPS[0]);
 function renderAdminBody(v) {
   if (!ADMIN_VIEWS()[St.sub]) St.sub = 'roster';
@@ -3765,7 +3817,7 @@ function sPlace(v) {
   if (st && st.source === 'file' && !(u.unlock || {})[g]) {
     v.innerHTML = `<div class="card"><div class="row"><h3 style="margin:0">시험실·좌석 배치 만들기</h3>${gs.map(x => `<button class="btn sm ${x === g ? 'pri' : ''}" data-act="pl-g" data-g="${x}">${x}학년</button>`).join('')}</div>
       <div class="okbox" style="margin-top:10px">🔒 <b>${g}학년은 엑셀 파일(${esc(st.fileName || '')})로 반영된 배치</b>를 쓰고 있습니다. 시험실·좌석·자습 배치와 교실 좌석 기본값 모두 <b>파일 내용 그대로</b>이므로 여기서 새로 만들 필요가 없습니다.
-        <br>일부만 고칠 때는 <b>2. 시험실 직접 고치기</b>를 이용하세요.</div>
+        <br>일부만 고칠 때는 <b>3. 시험실 직접 고치기</b>를 이용하세요.</div>
       <div class="row" style="margin-top:10px"><button class="btn sm bad" data-act="pl-unlock">파일 배치를 버리고 여기서 새로 만들기</button><span class="small muted">누르기만 해서는 바뀌지 않고, 새로 만든 뒤 [배치 만들기 · 저장]을 눌러야 바뀝니다.</span></div></div>
     <div class="card"><h3>현재 배치 (파일)</h3>${statusPanel(g)}</div>`;
     return;
@@ -3781,7 +3833,7 @@ function sPlace(v) {
   ${sel.map(k => `<div class="card">${placeSlotHtml(g, k, o)}</div>`).join('')}
   <div class="card"><div class="row"><button class="btn pri" data-act="plo-build">배치 만들기 · 저장</button>
       ${st ? `<span class="small muted">현재 배치: ${st.source === 'file' ? '엑셀 파일 ' + esc(st.fileName || '') : st.source === 'auto' ? '자동 배치' : st.source} · ${fmtTime(st.updatedAt)} — 다시 만들면 바뀝니다</span>` : ''}</div></div>
-  <div class="card"><h3>배치 결과</h3>${statusPanel(g)}<p class="small muted">교실별 좌석 모양(열별 인원)은 <b>3. 교실 좌석</b>, 일부 학생의 시험실을 바꾸려면 <b>2. 시험실 직접 고치기</b>를 이용하세요.</p></div>`}`;
+  <div class="card"><h3>배치 결과</h3>${statusPanel(g)}<p class="small muted">교실별 좌석 모양(열별 인원)은 <b>4. 교실 좌석</b>, 일부 학생의 시험실을 바꾸려면 <b>3. 시험실 직접 고치기</b>를 이용하세요.</p></div>`}`;
 }
 A['pl-g'] = b => { St.ui.place.g = b.dataset.g; render(); };
 A['pl-unlock'] = async () => {
@@ -3915,6 +3967,52 @@ function placePreview(g, o) {
   if (key !== placePrevKey) { placePrevKey = key; placePrevVal = placeCompute(g, clone(o)); }
   return placePrevVal;
 }
+
+/* =========================================================
+   반별 시험 교실 — 자기 반 교실에서 시험을 볼 수 없을 때(예: 1학년 ↔ 2학년 교실 맞바꾸기)
+   저장: 문서 'roommap' = { map: { 학년: { 반: '시험 교실' } } }
+   ========================================================= */
+function sRoomMap(v) {
+  const gs = grades(); if (!gs.length) return (v.innerHTML = '<div class="card muted">먼저 학생 편성을 등록하세요.</div>');
+  const u = St.ui.rmap || (St.ui.rmap = {});
+  if (!u.d) u.d = clone((St.docs.roommap || {}).map || {});
+  const d = u.d, saved = JSON.stringify((St.docs.roommap || {}).map || {}) === JSON.stringify(d);
+  const room = (g, c) => (d[g] || {})[c] || `${g}-${c}`;
+  const allClassRooms = gs.flatMap(g => classesOf(g).map(c => `${g}-${c}`));
+  v.innerHTML = `<div class="card"><h3>반별 시험 교실</h3>
+    <div class="help">부정행위 방지 등으로 <b>자기 반 교실에서 시험을 볼 수 없을 때</b> 반마다 시험 볼 교실을 정합니다. 예) 1학년 → 2학년 교실, 2학년 → 1학년 교실로 맞바꾸기.<br>
+      여기서 정한 교실이 <b>공통과목(자기 반에서 번호순)</b>의 시험실이 되고, 배치 만들기의 기본 시험실 목록·반별 배정표의 "교실 이동" 표시에도 쓰입니다.</div>
+    <div class="row" style="margin-top:10px;align-items:flex-end">
+      <label class="f">빠른 설정<select id="rm-a">${gs.map(g => `<option value="${g}">${g}학년</option>`).join('')}</select></label><span style="padding-bottom:8px">↔</span>
+      <label class="f">&nbsp;<select id="rm-b">${gs.map((g, i) => `<option value="${g}" ${i === 1 ? 'selected' : ''}>${g}학년</option>`).join('')}</select></label>
+      <button class="btn" data-act="rm-swap">같은 반 번호 교실끼리 맞바꾸기</button>
+      <button class="btn" data-act="rm-reset">모두 자기 반 교실로</button></div></div>
+  <div class="grid2">${gs.map(g => { const cl = classesOf(g), dup = cl.map(c => room(g, c)).filter((r, i, a) => a.indexOf(r) !== i);
+    return `<div class="card"><h3>${g}학년</h3><table class="t"><thead><tr><th>반</th><th>시험 교실</th><th></th></tr></thead><tbody>
+      ${cl.map(c => { const r = room(g, c), moved = r !== `${g}-${c}`; return `<tr><td><b>${g}학년 ${c}반</b></td><td><input type="text" list="rm-list" value="${esc(r)}" data-rmap="${g}|${c}" style="width:110px"></td><td>${moved ? '<span class="tag warn">다른 교실</span>' : '<span class="muted small">자기 반</span>'}${dup.includes(r) ? ' <span class="tag bad">교실 겹침</span>' : ''}</td></tr>`; }).join('')}
+      </tbody></table></div>`; }).join('')}</div>
+  <datalist id="rm-list">${allClassRooms.map(r => `<option value="${r}">`).join('')}</datalist>
+  <div class="card"><div class="row"><button class="btn pri" data-act="rm-save" ${saved ? 'disabled' : ''}>저장</button>${saved ? '<span class="small muted">저장된 상태입니다.</span>' : '<span class="tag warn">저장하지 않은 변경이 있습니다</span>'}</div>
+    <p class="small muted" style="margin:8px 0 0">저장한 뒤 <b>2. 배치 만들기</b>에서 <b>기본(학년 교실)</b>을 눌러 시험실 목록을 새로 맞추고 <b>배치 만들기 · 저장</b>을 다시 누르세요. 엑셀 파일로 반영한 학년은 파일에 적힌 교실을 그대로 씁니다.</p></div>`;
+}
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-rmap]'); if (!el) return;
+  const [g, c] = el.dataset.rmap.split('|'), d = St.ui.rmap.d, val = el.value.trim();
+  (d[g] || (d[g] = {}));
+  if (!val || val === `${g}-${c}`) delete d[g][c]; else d[g][c] = val;
+  render();
+});
+A['rm-swap'] = () => {
+  const a = $('#rm-a').value, b = $('#rm-b').value; if (a === b) return toast('서로 다른 학년을 고르세요', true);
+  const d = St.ui.rmap.d; d[a] = {}; d[b] = {};
+  classesOf(+a).forEach(c => d[a][c] = `${b}-${c}`); classesOf(+b).forEach(c => d[b][c] = `${a}-${c}`);
+  toast(`${a}학년 ↔ ${b}학년 교실을 맞바꿨습니다. 확인 후 저장하세요`); render();
+};
+A['rm-reset'] = () => { St.ui.rmap.d = {}; render(); };
+A['rm-save'] = async () => {
+  const d = St.ui.rmap.d; Object.keys(d).forEach(g => { if (!Object.keys(d[g]).length) delete d[g]; });
+  try { await saveDoc('roommap', { map: clone(d), updatedAt: nowIso() }); if (St.ui.place) St.ui.place.o = null; toast('반별 시험 교실을 저장했습니다'); render(); } catch (e) { toast(e.message, true); }
+};
 
 </script>
 </body>
