@@ -23,7 +23,7 @@ window.EXAM_CONFIG = {
 :root{
   --bg:#f7f8fb; --panel:#fff; --ink:#1b2430; --sub:#5b6778; --line:#dde3ea; --line2:#eef1f5;
   --pri:#2e9d6a; --pri2:#25845a; --pri-soft:#e7f6ee; --hdr:#dcf2e6; --hdr-ink:#1d5c40; --acc:#7b5ad6; --acc-soft:#f0ebfc;
-  --warn:#b45309; --warn-soft:#fef3e2; --bad:#c2410c; --bad-soft:#fdecea; --ok:#15803d; --ok-soft:#e8f6ec; --th:#e8590c; --th-soft:#fff1e6;
+  --warn:#b45309; --warn-soft:#fef3e2; --bad:#c2410c; --bad-soft:#fdecea; --ok:#15803d; --ok-soft:#e8f6ec; --th:#e8590c; --th-soft:#fff1e6; --nu:#0e7490; --nu-soft:#e3f4f8;
   --r:10px; --sh:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
 }
 *{box-sizing:border-box}
@@ -405,6 +405,18 @@ body[data-tab="gate"]{--pri:#7b5ad6;--pri2:#6845c6;--pri-soft:#f0ebfc}
 .gate-name small{font-size:12.5px;font-weight:600;opacity:.75;letter-spacing:0}
 header.top .ttl{display:inline-flex;align-items:baseline;gap:8px;font-size:18px;letter-spacing:.5px}
 header.top .ttl small{font-size:12px;font-weight:600;opacity:.75;letter-spacing:0}
+
+/* 보건실 응시 */
+.stu.nurse{background:var(--nu-soft);border-color:#8fd0de}
+.stu.nurse .rs{position:absolute;top:6px;right:8px;font-size:11px;font-weight:700;color:var(--nu)}
+.stu.nurse .ex b{color:var(--nu)}
+.seat.nurse{background:var(--nu-soft);border-color:#8fd0de}
+.pg .seat.nurse{background:#f2f2f2}
+.nu-t{color:var(--nu)!important;font-weight:700;font-size:.85em;white-space:nowrap}
+.seat .sj.nu-t{font-size:9.5px}
+.tag.nu{background:var(--nu-soft);color:var(--nu);border-color:#8fd0de}
+.btn.nu-b{border-color:#8fd0de;color:var(--nu);background:#fff}
+.btn.nu-b.on,.btn.nu-b:hover{background:var(--nu);color:#fff;border-color:var(--nu)}
 
 </style>
 </head>
@@ -971,7 +983,7 @@ const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const St = {
   code: null, name: '', token: null, docs: {}, vers: {}, memo: {}, abs: {}, subs: {}, meals: null,
   tab: (() => { try { return localStorage.getItem('exam_tab') || 'ht'; } catch (e) { return 'ht'; } })(), mini: { ht: 'abs', sv: 'abs', hq: 'hq' }, sub: 'roster', presence: 1, online: false, lastAct: Date.now(),
-  ui: { abs: { mode: 'class' }, hq: {}, seat: { tview: true, list: true }, pt: { per: 2, cls: 'all' }, tt: {}, assign: {}, tr: {}, rl: {}, meal: {}, th: {} },
+  ui: { abs: { mode: 'class' }, hq: {}, seat: { tview: true, list: true }, pt: { per: 2, cls: 'all' }, tt: {}, assign: {}, tr: {}, rl: {}, meal: {}, th: {}, thv: {}, nurse: {} },
   pending: {},
 };
 
@@ -1081,6 +1093,15 @@ function layoutFor(room) {
 }
 function absOf(date) { return St.abs[date] || []; }
 function absMap(date, period) { const m = new Map(); absOf(date).filter(a => a.period == period).forEach(a => m.set(a.sid, a)); return m; }
+// 보건실 응시: 원래 시험실·좌석은 그대로 두고 '보건실에서 응시'만 표시.
+// 별도 표 없이 제출 기록(submissions)에 'N:학년:학번'·해당 교시로 저장 → SQL 변경 없음
+const nurseUnit = (g, sid) => `N:${g}:${sid}`;
+function nurseList(date) {
+  return (St.subs[date] || []).filter(x => String(x.unit).startsWith('N:')).map(x => { const [, g, sid] = String(x.unit).split(':'); return { g: +g, sid: +sid, period: +x.period, at: x.submitted_at }; });
+}
+function nurseSet(date, period) { return new Set(nurseList(date).filter(x => x.period == period).map(x => x.sid)); }
+function dayNurseOf(date, sid) { return nurseList(date).filter(x => x.sid == sid).map(x => x.period).sort((a, b) => a - b); }
+const nurseMark = '<span class="nu-t">보건실</span>';
 
 /* ---------- 서버 통신 ---------- */
 async function rpc(fn, args) {
@@ -1216,9 +1237,9 @@ function hdr() {
 // 큰 탭(역할) → 왼쪽 미니 탭(화면)
 const TABS = [['ht', '담임교사'], ['sv', '감독교사'], ['hq', '고사본부'], ['admin', '설정(고사 담당자)']];
 const MINIS = {
-  ht: [['abs', '결시 입력'], ['meal', '급식 신청'], ['cb', '반별 배정표'], ['pt', '개인 시간표']],
-  sv: [['abs', '결시 입력'], ['seat', '자리배치표'], ['matt', '급식 출석부']],
-  hq: [['hq', '결시 확인'], ['meal', '급식 신청 확인'], ['seat', '자리배치표'], ['cb', '반별 배정표']],
+  ht: [['abs', '결시 입력'], ['meal', '급식 신청'], ['cb', '반별 배정표'], ['pt', '개인 시간표'], ['thv', '통합지원반']],
+  sv: [['abs', '결시 입력'], ['nurse', '보건실 응시'], ['seat', '자리배치표'], ['matt', '급식 출석부']],
+  hq: [['hq', '결시 확인'], ['nurse', '보건실 응시'], ['meal', '급식 신청 확인'], ['seat', '자리배치표'], ['cb', '반별 배정표']],
 };
 // 지금 보이는 화면 키 (abs·meal·hq·seat·cb·pt·admin)
 function curView() {
@@ -1242,7 +1263,7 @@ function render() {
     v = $('#pane');
   }
   try {
-    ({ abs: vAbs, meal: vMeal, matt: vMealAtt, hq: vHq, seat: vSeat, cb: vCb, pt: vPt, admin: vAdmin })[view](v);
+    ({ abs: vAbs, nurse: vNurse, thv: vThView, meal: vMeal, matt: vMealAtt, hq: vHq, seat: vSeat, cb: vCb, pt: vPt, admin: vAdmin })[view](v);
   } catch (e) { console.error(e); v.innerHTML = `<div class="errbox">화면을 그리는 중 오류가 발생했습니다: ${esc(e.message)}</div>`; }
 }
 function needSetup(v, what) {
@@ -1285,28 +1306,29 @@ function vAbsClass(v, g, date, pers, head, foot) {
   const u = St.ui.abs, cl = classesOf(g); ensure(u, 'cls', cl);
   const unit = `${g}-${u.cls}`;
   const list = Core.active(GD(g)).filter(s => s.cls == u.cls).sort((a, b) => a.num - b.num)
-    .map(s => ({ s, ps: studentPeriodsOfDay(g, s.id, u.day), ab: dayAbsOf(date, s.id) }));
+    .map(s => ({ s, ps: studentPeriodsOfDay(g, s.id, u.day), ab: dayAbsOf(date, s.id), nu: dayNurseOf(date, s.id) }));
   const dayPers = pers.filter(p => list.some(x => x.ps.includes(p)));
   const subs = St.subs[date] || [], doneList = dayPers.map(p => subs.find(x => x.period == p && x.unit === unit)).filter(Boolean);
   const allDone = dayPers.length && doneList.length === dayPers.length;
-  const nAbs = list.filter(x => x.ab.length).length;
+  const nAbs = list.filter(x => x.ab.length).length, nNu = list.filter(x => x.nu.length).length;
   const sel = `<label class="f">담당 학급${selectHtml('abs.cls', cl.map(c => [c, `${g}학년 ${c}반`]), u.cls)}</label>`;
   v.innerHTML = head(sel) + (!dayPers.length ? `<div class="warnbox">${g}학년 ${u.cls}반은 이 날 시험이 없습니다.</div>` : `
   <div class="card">
     <div class="row" style="margin-bottom:10px"><h3 style="margin:0">결시 학생 선택</h3>
       <span class="muted small">이름을 누르고 사유를 고르면 <b>오늘 전체 교시(${dayPers.join('·')}교시)</b>에 결시로 저장됩니다</span>
-      <span class="right tag ${nAbs ? 'bad' : ''}">결시 ${nAbs}명</span><span class="tag">재적 ${list.length}명</span></div>
-    <div class="stu-grid">${list.map(({ s, ps, ab }) => {
+      <span class="right tag ${nAbs ? 'bad' : ''}">결시 ${nAbs}명</span>${nNu ? `<span class="tag nu">보건실 ${nNu}명</span>` : ''}<span class="tag">재적 ${list.length}명</span></div>
+    <div class="stu-grid">${list.map(({ s, ps, ab, nu }) => {
       const off = !ps.length, full = ab.length && ab.length === ps.length;
-      const ex = off ? '오늘 시험 없음' : ab.length ? `<b>${full ? '전체 교시' : ab.map(a => a.period).join('·') + '교시'} 결시</b>` : `오늘 ${ps.join('·')}교시`;
-      return `<button class="stu ${ab.length ? 'abs' : ''} ${off ? 'off' : ''}" ${off ? 'disabled' : `data-act="abs-pick" data-sid="${s.id}"`}>
-        <div class="nm"><span class="no">${s.num}</span>${esc(s.name)}${thMark(g, s.id)}</div><div class="ex">${ex}</div>${ab.length ? `<span class="rs">${esc(ab[0].reason)}</span>` : ''}</button>`;
+      const ex = off ? '오늘 시험 없음' : ab.length ? `<b>${full ? '전체 교시' : ab.map(a => a.period).join('·') + '교시'} 결시</b>${nu.length ? ` · 보건실 ${nu.join('·')}교시` : ''}`
+        : nu.length ? `<b>보건실 응시 ${nu.length === ps.length ? '(전체 교시)' : nu.join('·') + '교시'}</b>` : `오늘 ${ps.join('·')}교시`;
+      return `<button class="stu ${ab.length ? 'abs' : nu.length ? 'nurse' : ''} ${off ? 'off' : ''}" ${off ? 'disabled' : `data-act="abs-pick" data-sid="${s.id}"`}>
+        <div class="nm"><span class="no">${s.num}</span>${esc(s.name)}${thMark(g, s.id)}</div><div class="ex">${ex}</div>${ab.length ? `<span class="rs">${esc(ab[0].reason)}</span>` : nu.length ? '<span class="rs">보건실</span>' : ''}</button>`;
     }).join('') || '<p class="muted">학생이 없습니다.</p>'}</div>
     <div class="row" style="margin-top:14px">
       ${allDone ? `<span class="tag ok">✓ 오늘 전체 교시 제출 완료 ${new Date(doneList[doneList.length - 1].submitted_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</span><button class="btn sm" data-act="abs-submit-day" data-unit="${esc(unit)}" data-done="0">제출 취소</button>`
         : `<button class="btn pri" data-act="abs-submit-day" data-unit="${esc(unit)}" data-done="1">입력 완료 (고사본부에 제출)</button><span class="small muted">결시가 없어도 눌러 주세요.${doneList.length ? ` (현재 ${doneList.map(x => x.period).join('·')}교시만 제출됨)` : ''}</span>`}
     </div>
-    <p class="tiny muted" style="margin:6px 0 0">제출한 뒤에도 고칠 수 있습니다. 예) 1·2교시 지각 후 3교시 등교 → 학생 이름을 누르고 <b>3교시 체크를 뺀 뒤</b> 사유를 다시 누르세요. 교시별 수정은 감독교사 화면에서도 할 수 있습니다.</p>
+    <p class="tiny muted" style="margin:6px 0 0">독감 등으로 <b>보건실에서 따로 시험</b>을 보는 학생은 이름을 누르고 <b>🏥 보건실 응시</b>를 누르세요. 원래 시험실·좌석은 그대로 두고, 감독교사·고사본부 화면에 보건실 응시로 표시됩니다.<br>제출한 뒤에도 고칠 수 있습니다. 예) 1·2교시 지각 후 3교시 등교 → 학생 이름을 누르고 <b>3교시 체크를 뺀 뒤</b> 사유를 다시 누르세요. 교시별 수정은 감독교사 화면에서도 할 수 있습니다.</p>
   </div>`) + foot;
 }
 // ---- 감독교사: 시험실·교시별 입력과 제출
@@ -1321,24 +1343,26 @@ function vAbsRoom(v, g, date, pers, head, foot) {
   const list = rows.map(r => { const s = stuMap(g).get(r[0]) || { id: r[0], name: '?', cls: Math.floor(r[0] / 100) % 100, num: r[0] % 100 }; return { s, r: { subj: r[1], room: r[2], seat: r[3] } }; });
   const unit = 'R:' + u.room;
   const subs = (St.subs[date] || []).find(x => x.period == u.period && x.unit === unit);
-  const nAbs = list.filter(x => am.has(x.s.id)).length, nExam = list.filter(x => x.r.subj !== '자습').length;
+  const ns = nurseSet(date, +u.period);
+  const nAbs = list.filter(x => am.has(x.s.id)).length, nExam = list.filter(x => x.r.subj !== '자습').length, nNu = list.filter(x => ns.has(x.s.id)).length;
   const sel = `<label class="f">교시${selectHtml('abs.period', perOpts, u.period)}</label>
     <label class="f">시험실${selectHtml('abs.room', rooms.map(r => [r.room, `${r.room} (${r.n}명)`]), u.room)}</label>`;
   v.innerHTML = head(sel) + (!pers.length ? `<div class="warnbox">${g}학년은 이 날 시험이 없습니다.</div>` : `
   <div class="card">
     <div class="row" style="margin-bottom:10px"><h3 style="margin:0">${esc(u.room || '')} · ${u.period}교시 결시 확인</h3>
       <span class="muted small">이름을 누르면 이 교시 결시를 입력·수정합니다 · 자동 저장</span>
-      <span class="right tag ${nAbs ? 'bad' : ''}">결시 ${nAbs}명</span><span class="tag">응시 대상 ${nExam}명</span></div>
+      <span class="right tag ${nAbs ? 'bad' : ''}">결시 ${nAbs}명</span>${nNu ? `<span class="tag nu">보건실 응시 ${nNu}명</span>` : ''}<span class="tag">응시 대상 ${nExam}명</span></div>
     <div class="stu-grid">${list.map(({ s, r }) => {
-      const ab = am.get(s.id);
-      return `<button class="stu ${ab ? 'abs' : ''} ${r.subj === '자습' ? 'study' : ''}" data-act="abs-pick" data-sid="${s.id}">
+      const ab = am.get(s.id), nu = !ab && ns.has(s.id);
+      return `<button class="stu ${ab ? 'abs' : nu ? 'nurse' : ''} ${r.subj === '자습' ? 'study' : ''}" data-act="abs-pick" data-sid="${s.id}">
         <div class="nm"><span class="no">${r.seat ? r.seat + '번석' : ''}</span>${esc(s.name)} <span class="no">${s.cls}-${s.num}</span>${thMark(g, s.id)}</div>
-        <div class="ex">${r.subj === '자습' ? '자습' : esc(r.subj)}</div>${ab ? `<span class="rs">${esc(ab.reason)}</span>` : ''}</button>`;
+        <div class="ex">${r.subj === '자습' ? '자습' : esc(r.subj)}${nu ? ' · <b>보건실에서 응시</b>' : ''}</div>${ab ? `<span class="rs">${esc(ab.reason)}</span>` : nu ? '<span class="rs">보건실</span>' : ''}</button>`;
     }).join('') || '<p class="muted">학생이 없습니다.</p>'}</div>
     <div class="row" style="margin-top:14px">
       ${subs ? `<span class="tag ok">✓ 제출 완료 ${new Date(subs.submitted_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</span><button class="btn sm" data-act="abs-submit" data-unit="${esc(unit)}" data-done="0">제출 취소</button>`
         : `<button class="btn pri" data-act="abs-submit" data-unit="${esc(unit)}" data-done="1">${u.period}교시 입력 완료 (고사본부에 제출)</button><span class="small muted">결시가 없어도 눌러 주세요.</span>`}
     </div>
+    ${nNu ? `<p class="tiny" style="margin:6px 0 0;color:var(--nu)">🏥 <b>보건실 응시</b> 학생은 이 시험실에서 결시가 아닙니다. 자리는 비워 두고, 보건실 답안지는 나중에 이 시험실 답안지와 합칩니다.</p>` : ''}
     <p class="tiny muted" style="margin:6px 0 0">담임 선생님이 입력한 결시도 여기에 보입니다. 학생이 이 교시에 왔다면 이름을 누르고 <b>결시 해제</b>를 누르세요.</p>
   </div>`) + foot;
 }
@@ -1354,20 +1378,22 @@ function studentPeriodsOfDay(g, sid, day) {
 function absPop(btn) {
   const u = St.ui.abs, g = +u.grade, sid = +btn.dataset.sid, day = +u.day, date = dateOf(day), room = u.mode === 'room';
   const pers = studentPeriodsOfDay(g, sid, day);
-  const ab = dayAbsOf(date, sid), absPers = ab.map(a => a.period);
-  // 기본 체크: 이미 결시가 있으면 그 교시, 없으면 담임=전체 교시 / 감독=지금 교시
-  const checked = new Set(absPers.length ? absPers : room ? [+u.period] : pers);
+  const ab = dayAbsOf(date, sid), absPers = ab.map(a => a.period), nuPers = dayNurseOf(date, sid);
+  // 기본 체크: 이미 결시(또는 보건실)가 있으면 그 교시, 없으면 담임=전체 교시 / 감독=지금 교시
+  const checked = new Set(absPers.length ? absPers : nuPers.length ? nuPers : room ? [+u.period] : pers);
   const curReason = ab.length ? ab[0].reason : '';
   $$('.pop').forEach(p => p.remove());
   const pop = document.createElement('div'); pop.className = 'pop';
   const s = stuMap(g).get(sid);
   pop.innerHTML = `<div style="font-weight:700;margin-bottom:6px">${esc(s ? `${s.cls}반 ${s.num}번 ${s.name}` : sid)}</div>
-    <div class="tiny muted" style="margin-bottom:3px">결시 교시 ${pers.length > 1 ? '<a href="#" data-all="1" style="margin-left:6px">전체</a> · <a href="#" data-all="0">해제</a>' : ''}</div>
-    <div class="pchk">${pers.map(p => { const r = idx(g, Core.slotKey(day, p)).get(sid) || {}; return `<label class="${room && p == u.period ? 'cur' : ''}"><input type="checkbox" data-p="${p}" ${checked.has(p) ? 'checked' : ''}> ${p}교시 <span class="muted">${esc(r.subj === '자습' ? '자습' : r.subj || '')}</span></label>`; }).join('')}</div>
+    <div class="tiny muted" style="margin-bottom:3px">교시 선택 ${pers.length > 1 ? '<a href="#" data-all="1" style="margin-left:6px">전체</a> · <a href="#" data-all="0">해제</a>' : ''}</div>
+    <div class="pchk">${pers.map(p => { const r = idx(g, Core.slotKey(day, p)).get(sid) || {}; return `<label class="${room && p == u.period ? 'cur' : ''}"><input type="checkbox" data-p="${p}" ${checked.has(p) ? 'checked' : ''}> ${p}교시 <span class="muted">${esc(r.subj === '자습' ? '자습' : r.subj || '')}</span>${nuPers.includes(p) ? ' ' + nurseMark : ''}</label>`; }).join('')}</div>
     <div class="tiny muted" style="margin:6px 0 3px">사유를 누르면 체크한 교시에 저장됩니다</div>
     <div class="row">${REASONS.map(r => `<button class="btn sm ${curReason === r ? 'pri' : ''}" data-r="${r}">${r}</button>`).join('')}</div>
+    <div class="tiny muted" style="margin:8px 0 3px">시험은 보지만 <b>보건실에서 따로</b> 보는 경우 (원래 시험실·좌석 유지)</div>
+    <div class="row"><button class="btn sm nu-b ${nuPers.length ? 'on' : ''}" data-r="__nurse">🏥 보건실 응시</button></div>
     <input type="text" id="pop-memo" placeholder="메모(선택) · 병명 등 민감정보 금지" value="${esc(ab[0]?.memo || '')}" maxlength="60" style="width:100%;margin-top:6px">
-    <div class="row" style="margin-top:8px">${absPers.length ? '<button class="btn sm bad" data-r="">체크한 교시 결시 해제</button>' : ''}<button class="btn sm right" data-r="__close">닫기</button></div>`;
+    <div class="row" style="margin-top:8px">${absPers.length ? '<button class="btn sm bad" data-r="">체크한 교시 결시 해제</button>' : ''}${nuPers.length ? '<button class="btn sm" data-r="__unnurse">보건실 응시 해제</button>' : ''}<button class="btn sm right" data-r="__close">닫기</button></div>`;
   document.body.appendChild(pop);
   const rc = btn.getBoundingClientRect(), ph = pop.offsetHeight;
   pop.style.left = Math.min(window.innerWidth - 290, Math.max(8, rc.left)) + 'px';
@@ -1381,8 +1407,17 @@ function absPop(btn) {
     if (!sel.length) return toast('교시를 하나 이상 체크하세요', true);
     const memoTxt = $('#pop-memo', pop)?.value || '';
     pop.remove();
-    const nowAbs = dayAbsOf(date, sid).map(a => a.period);   // 누른 시점의 최신 상태 기준
+    const nowAbs = dayAbsOf(date, sid).map(a => a.period), nowNu = dayNurseOf(date, sid);   // 누른 시점의 최신 상태 기준
+    if (reason === '__unnurse') return setNurse(g, sid, day, sel.filter(p => nowNu.includes(p)), false);
+    if (reason === '__nurse') {
+      // 체크한 교시는 보건실 응시로(그 교시 결시는 해제), 체크를 뺀 교시의 보건실 표시는 해제
+      const ca = nowAbs.filter(p => sel.includes(p)); if (ca.length) await setAbsence(g, sid, day, ca, '', '', true);
+      const cn = nowNu.filter(p => !sel.includes(p)); if (cn.length) await setNurse(g, sid, day, cn, false, true);
+      return setNurse(g, sid, day, sel.filter(p => !nowNu.includes(p)), true, false, sel);
+    }
     if (!reason) return setAbsence(g, sid, day, sel.filter(p => nowAbs.includes(p)), '', '');
+    // 결시로 바꾸는 교시의 보건실 표시는 해제
+    const cn = nowNu.filter(p => sel.includes(p)); if (cn.length) await setNurse(g, sid, day, cn, false, true);
     // 체크한 교시는 결시로, 체크를 뺀 교시의 기존 결시는 해제
     const clear = nowAbs.filter(p => !sel.includes(p));
     if (clear.length) await setAbsence(g, sid, day, clear, '', '', true);
@@ -1406,6 +1441,60 @@ async function setAbsence(g, sid, day, periods, reason, memoTxt, quiet) {
   } catch (e) { toast('저장 실패: ' + e.message, true); await loadAbs(date, true).catch(() => { }); render(); }
 }
 
+// 보건실 응시 표시/해제 (periods: 교시 배열). shown: 안내에 쓸 교시(이미 표시된 교시 포함)
+async function setNurse(g, sid, day, periods, on, quiet, shown) {
+  const date = dateOf(day), s = stuMap(g).get(sid) || {};
+  try {
+    for (const p of periods) await rpc('mark_submission', { p_date: date, p_period: p, p_unit: nurseUnit(g, sid), p_done: on });
+    await loadAbs(date, true);
+    Api.rtSend({ t: 'abs', date });
+    if (quiet) return;
+    toast(`${s.name || sid}: ${(shown || periods).join('·')}교시 ${on ? '보건실 응시로 표시 (원래 시험실 유지)' : '보건실 응시 해제'}`);
+    render();
+  } catch (e) { toast('저장 실패: ' + e.message, true); await loadAbs(date, true).catch(() => { }); render(); }
+}
+
+/* =========================================================
+   보건실 응시 (감독교사·고사본부) — 누가, 몇 교시에, 어떤 과목을, 원래 어느 시험실·좌석인지
+   ========================================================= */
+function nurseRows(date, day) {
+  return nurseList(date).map(x => {
+    const s = stuMap(x.g).get(x.sid) || { id: x.sid, name: '?' };
+    const r = idx(x.g, Core.slotKey(day, x.period)).get(x.sid) || {};
+    return { ...x, s, subj: r.subj || '', room: r.room || '', seat: r.seat || '' };
+  }).sort((a, b) => a.period - b.period || a.g - b.g || a.sid - b.sid);
+}
+function nurseTableHtml(rows, day, { print = false } = {}) {
+  const pers = [...new Set(rows.map(r => r.period))];
+  if (!rows.length) return `<p class="muted" style="margin:0">보건실 응시 학생이 없습니다.</p>`;
+  return pers.map(p => {
+    const rs = rows.filter(r => r.period === p), pi = periodInfo(p), ex = rs.filter(r => r.subj !== '자습');
+    const bySubj = {}; ex.forEach(r => bySubj[r.subj] = (bySubj[r.subj] || 0) + 1);
+    return `<h4 style="margin:${print ? '10px' : '14px'} 0 6px">${p}교시 ${pi.start ? `<span class="muted small">${pi.start}~${pi.end}</span>` : ''} · 시험 ${ex.length}명${Object.keys(bySubj).length ? ` <span class="small">(${Object.entries(bySubj).map(([s, n]) => `${esc(s)} ${n}`).join(', ')})</span>` : ''}</h4>
+      <table class="${print ? 'pt roster' : 't'}"><thead><tr><th>학년</th><th>반-번호</th><th>학번</th><th>이름</th><th>응시 과목</th><th>원래 시험실</th><th>좌석</th><th style="width:${print ? '22%' : '10%'}">확인</th></tr></thead>
+      <tbody>${rs.map(r => `<tr><td>${r.g}</td><td>${r.s.cls ?? ''}-${r.s.num ?? ''}</td><td>${r.sid}</td><td><b>${esc(r.s.name)}</b></td><td>${r.subj === '자습' ? '<span class="muted">자습</span>' : `<b>${esc(r.subj)}</b>`}</td><td>${esc(r.room)}</td><td>${r.seat ? r.seat + '번' : ''}</td><td></td></tr>`).join('')}</tbody></table>`;
+  }).join('');
+}
+function vNurse(v) {
+  const ds = days(), gs = grades();
+  if (!ds.length || !gs.length) return needSetup(v, '고사 일정 또는 학생 명단이 등록되지 않았습니다.');
+  const u = St.ui.nurse || (St.ui.nurse = {});
+  ensure(u, 'day', ds.map(d => d.day), todayDay());
+  const date = dateOf(u.day);
+  if (!date) return needSetup(v, `${u.day}일차 날짜가 지정되지 않았습니다.`);
+  if (!St.abs[date]) { v.innerHTML = '<div class="card muted">불러오는 중…</div>'; loadAbs(date).then(render).catch(e => toast(e.message, true)); return; }
+  const rows = nurseRows(date, +u.day), nStu = new Set(rows.map(r => r.sid)).size;
+  v.innerHTML = `<div class="card"><div class="row" style="align-items:flex-end">
+      <label class="f">고사 날짜${selectHtml('nurse.day', ds.map(d => [d.day, dayLabel(d.day)]), u.day)}</label>
+      <button class="btn" data-act="nurse-reload">↻ 새로고침</button>
+      <span class="right tag nu">보건실 응시 ${nStu}명 · 시험 ${rows.filter(r => r.subj !== "자습").length}건</span>
+      <button class="btn pri" data-act="nurse-print" ${rows.length ? '' : 'disabled'}>인쇄 (보건실 감독용)</button></div></div>
+  <div class="card"><h3 style="margin-bottom:2px">🏥 보건실 응시 명단 · ${fmtDate(date)}</h3>
+    ${nurseTableHtml(rows, +u.day)}
+    <p class="small muted" style="margin:10px 0 0">담임 선생님(또는 감독 선생님)이 결시 입력 화면에서 <b>🏥 보건실 응시</b>로 표시한 학생입니다. 원래 시험실·좌석은 바뀌지 않으며, 보건실 답안지는 끝난 뒤 <b>원래 시험실</b> 답안지와 합쳐 주세요.</p></div>`;
+}
+
+
 /* =========================================================
    고사본부
    ========================================================= */
@@ -1428,13 +1517,13 @@ function vHq(v) {
   let tgt = 0, ab = 0;
   const roomRows = [];
   for (const g of G) {
-    const k = Core.slotKey(u.day, u.period); const am = absMap(date, +u.period);
+    const k = Core.slotKey(u.day, u.period); const am = absMap(date, +u.period), ns = nurseSet(date, +u.period);
     for (const r of roomsOf(g, k)) {
       const a = assignOf(g).slots[k].rows.filter(x => x[2] === r.room);
       const ex = a.filter(x => x[1] !== '자습'); const abn = ex.filter(x => am.has(x[0])).length;
       tgt += ex.length; ab += abn;
       const sub = subs.find(x => x.period == u.period && x.unit === 'R:' + r.room);
-      roomRows.push({ g, room: r.room, subj: r.subj, n: r.n, ex: ex.length, abn, study: a.length - ex.length, sub, th: ex.filter(x => isTH(g, x[0])).length });
+      roomRows.push({ g, room: r.room, subj: r.subj, n: r.n, ex: ex.length, abn, study: a.length - ex.length, sub, th: ex.filter(x => isTH(g, x[0])).length, nu: ex.filter(x => ns.has(x[0]) && !am.has(x[0])).length });
     }
   }
   const classRows = [];
@@ -1444,7 +1533,8 @@ function vHq(v) {
       const list = abs.filter(a => a.period == p && a.grade == g && a.cls == c);
       const sub = subs.find(x => x.period == p && x.unit === `${g}-${c}`);
       const has = Core.active(GD(g)).some(s => s.cls == c && ix.get(s.id));
-      return { p, list, sub, has };
+      const nus = nurseList(date).filter(x => x.period == p && x.g == g && (stuMap(g).get(x.sid) || {}).cls == c).map(x => stuName(g, x.sid) || x.sid);
+      return { p, list, sub, has, nus };
     });
     classRows.push({ g, c, cells });
   }
@@ -1464,18 +1554,19 @@ function vHq(v) {
   <div class="stats" style="margin-bottom:12px">
     <div class="stat"><div class="v">${tgt}</div><div class="k">${u.period}교시 응시 대상</div></div>
     <div class="stat bad"><div class="v">${ab}</div><div class="k">${u.period}교시 결시</div></div>
-    <div class="stat ok"><div class="v">${tgt - ab}</div><div class="k">실응시 (답안지 수)</div></div>
+    <div class="stat ok"><div class="v">${tgt - ab}</div><div class="k">실응시 (답안지 수${nurseSet(date, +u.period).size ? `, 보건실 ${roomRows.reduce((s, r) => s + r.nu, 0)} 포함` : ''})</div></div>
     <div class="stat"><div class="v">${abs.length}</div><div class="k">오늘 결시 누계(건)</div></div>
   </div>
   <div class="card"><h3>학급별 결시 현황 · 제출 여부</h3>
     <div class="tbl-wrap"><table class="t"><thead><tr><th>학급</th>${pers.map(p => `<th>${p}교시 <span class="muted small">${esc(G.map(g => slotSubjects(g, Core.slotKey(u.day, p)).join('/')).filter(Boolean).join(' | ') || '자습')}</span></th>`).join('')}</tr></thead>
-    <tbody>${classRows.map(r => `<tr><td class="nowrap"><b>${r.g}-${r.c}</b></td>${r.cells.map(c => `<td>${!c.has ? '<span class="muted small">-</span>' : `${c.sub ? '<span class="tag ok">제출</span> ' : '<span class="tag warn">미제출</span> '}${c.list.map(tag).join(' ')}`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <tbody>${classRows.map(r => `<tr><td class="nowrap"><b>${r.g}-${r.c}</b></td>${r.cells.map(c => `<td>${!c.has ? '<span class="muted small">-</span>' : `${c.sub ? '<span class="tag ok">제출</span> ' : '<span class="tag warn">미제출</span> '}${c.list.map(tag).join(' ')}${c.nus.map(n => ` <span class="tag nu">${esc(n)} 보건실</span>`).join('')}`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   </div>
   <div class="card"><h3>${u.period}교시 시험실별 현황</h3>
-    <div class="tbl-wrap"><table class="t"><thead><tr><th>시험실</th><th>학년</th><th>과목(인원)</th><th class="num">응시 대상</th><th class="num">결시</th><th class="num">실응시</th><th class="num">자습</th><th>감독 제출</th></tr></thead>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>시험실</th><th>학년</th><th>과목(인원)</th><th class="num">응시 대상</th><th class="num">결시</th><th class="num">실응시</th><th class="num">보건실</th><th class="num">자습</th><th>감독 제출</th></tr></thead>
     <tbody>${roomRows.map(r => `<tr><td><b>${esc(r.room)}</b></td><td>${r.g}</td><td>${Object.entries(r.subj).filter(([s]) => s !== '자습').map(([s, n]) => `${esc(s)}(${n})`).join(', ') || '<span class="muted">자습</span>'}${r.th ? ` <span class="th-t">통합반 ${r.th}</span>` : ''}</td>
-      <td class="num">${r.ex}</td><td class="num" style="color:var(--bad)">${r.abn || ''}</td><td class="num"><b>${r.ex - r.abn}</b></td><td class="num">${r.study || ''}</td><td>${r.sub ? '<span class="tag ok">제출</span>' : '<span class="muted small">-</span>'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">이 교시에 시험실 배치가 없습니다.</td></tr>'}</tbody></table></div>
+      <td class="num">${r.ex}</td><td class="num" style="color:var(--bad)">${r.abn || ''}</td><td class="num"><b>${r.ex - r.abn}</b></td><td class="num" style="color:var(--nu)">${r.nu || ''}</td><td class="num">${r.study || ''}</td><td>${r.sub ? '<span class="tag ok">제출</span>' : '<span class="muted small">-</span>'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">이 교시에 시험실 배치가 없습니다.</td></tr>'}</tbody></table></div>
   </div>
+  ${nurseList(date).length ? `<div class="card"><h3>🏥 보건실 응시 (${fmtDate(date)}) <button class="btn sm" data-act="mini" data-v="nurse">자세히 →</button></h3>${nurseTableHtml(nurseRows(date, +u.day).filter(r => G.includes(r.g)), +u.day)}</div>` : ''}
   <div class="card"><h3>결시자 명단 (${fmtDate(date)})</h3>
     <div class="tbl-wrap"><table class="t"><thead><tr><th>교시</th><th>학번</th><th>이름</th><th>과목</th><th>시험실</th><th>사유</th><th>메모</th><th>입력</th></tr></thead>
     <tbody>${abs.map(a => `<tr><td>${a.period}</td><td>${a.sid}</td><td>${esc(a.name)}</td><td>${esc(a.subject)}</td><td>${esc(a.room)}</td><td><span class="tag bad">${esc(a.reason)}</span></td><td>${esc(a.memo || '')}</td><td class="small muted">${new Date(a.updated_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">결시자가 없습니다.</td></tr>'}</tbody></table></div>
@@ -1510,7 +1601,8 @@ function seatCtx(g, day, period, room) {
   const subjCnt = {}; rows.forEach(r => subjCnt[r[1]] = (subjCnt[r[1]] || 0) + 1);
   const n = Math.max(maxSeat, extra), layout = layoutFor(room);
   if (n > layout.seats) { layout.counts = Core.colPattern(n, (St.docs.layouts || {}).presets); layout.over = n; }
-  return { g, day, period, room, rows, date, am, bySeat, n, subjCnt, layout };
+  const ns = date ? nurseSet(date, period) : new Set();
+  return { g, day, period, room, rows, date, am, ns, bySeat, n, subjCnt, layout };
 }
 function seatGridHtml(ctx, view, { print = false } = {}) {
   const grid = Core.seatGrid(ctx.n, ctx.layout.counts, ctx.layout.start);
@@ -1523,8 +1615,8 @@ function seatGridHtml(ctx, view, { print = false } = {}) {
     const r = sn ? ctx.bySeat.get(sn) : null;
     if (!r) return `<div class="seat none">${sn ? `<span class="sn">${sn}</span>` : ''}</div>`;
     const st = stuMap(ctx.g).get(r[0]); const a = ctx.am.get(r[0]);
-    const th = isTH(ctx.g, r[0]);
-    return `<div class="seat ${r[1] === '자습' ? 'study' : ''} ${a ? 'abs' : ''} ${th ? 'th' : ''}"><span class="sn">${sn}</span><span class="nm ${st && st.name.length > 7 ? 'long' : ''}">${esc(st ? st.name : '')}</span><span class="id">${r[0]}</span>${multi || r[1] === '자습' ? `<span class="sj">${esc(r[1])}</span>` : ''}${th ? '<span class="sj th-t">통합반</span>' : ''}${a ? `<span class="sj">결시(${esc(a.reason)})</span>` : ''}</div>`;
+    const th = isTH(ctx.g, r[0]), nu = !a && ctx.ns.has(r[0]);
+    return `<div class="seat ${r[1] === '자습' ? 'study' : ''} ${a ? 'abs' : ''} ${nu ? 'nurse' : ''} ${th ? 'th' : ''}"><span class="sn">${sn}</span><span class="nm ${st && st.name.length > 7 ? 'long' : ''}">${esc(st ? st.name : '')}</span><span class="id">${r[0]}</span>${multi || r[1] === '자습' ? `<span class="sj">${esc(r[1])}</span>` : ''}${th ? '<span class="sj th-t">통합반</span>' : ''}${a ? `<span class="sj">결시(${esc(a.reason)})</span>` : ''}${nu ? '<span class="sj nu-t">보건실 응시</span>' : ''}</div>`;
   }).join('')).join('');
   const board = `<div class="board">${view === 'teacher' ? '교탁 · 칠판' : '칠 판'}</div>`;
   const sides = view === 'teacher' ? '<div class="sides"><span>← 복도</span><span>창가 →</span></div>' : '<div class="sides"><span>← 창가</span><span>복도 →</span></div>';
@@ -1539,15 +1631,15 @@ function seatTitle(ctx) {
 function seatPages(ctx, { tview, list }) {
   const t = esc(P().title || '정기고사');
   const ex = ctx.rows.filter(r => r[1] !== '자습').length, ab = ctx.rows.filter(r => r[1] !== '자습' && ctx.am.has(r[0])).length;
-  const nth = ctx.rows.filter(r => r[1] !== '자습' && isTH(ctx.g, r[0])).length;
-  const sign = `<div class="sign"><span>응시 ${ex}명 · 결시 ${ab}명 · 실응시 ${ex - ab}명${nth ? ` <span class="th-t">(통합반 ${nth}명 별도 응시 포함)</span>` : ''}</span><span>정감독 ____________ (인)　부감독 ____________ (인)</span></div>`;
+  const nth = ctx.rows.filter(r => r[1] !== '자습' && isTH(ctx.g, r[0])).length, nnu = ctx.rows.filter(r => r[1] !== '자습' && ctx.ns.has(r[0]) && !ctx.am.has(r[0])).length;
+  const sign = `<div class="sign"><span>응시 ${ex}명 · 결시 ${ab}명 · 실응시 ${ex - ab}명${nth ? ` <span class="th-t">(통합반 ${nth}명 별도 응시 포함)</span>` : ''}${nnu ? ` <span class="nu-t">(보건실 ${nnu}명 별도 응시 포함)</span>` : ''}</span><span>정감독 ____________ (인)　부감독 ____________ (인)</span></div>`;
   let h = `<div class="pg"><h1>${t} 자리배치표</h1><div class="subt">${seatTitle(ctx)} <span style="font-size:11px">(학생이 칠판을 바라본 방향)</span></div>${seatGridHtml(ctx, 'student', { print: true })}${sign}</div>`;
   if (tview) h += `<div class="pg"><h1>${t} 자리배치표 (교사 시선)</h1><div class="subt">${seatTitle(ctx)} <span style="font-size:11px">(교탁에서 바라본 방향 · 상하좌우 반전)</span></div>${seatGridHtml(ctx, 'teacher', { print: true })}${sign}</div>`;
   if (list) {
     const rs = [...ctx.bySeat.entries()].sort((a, b) => a[0] - b[0]);
     h += `<div class="pg"><h1>${t} 시험실 명단</h1><div class="subt">${seatTitle(ctx)}</div>
       <table class="pt roster"><thead><tr><th>좌석</th><th>학번</th><th>이름</th><th>과목</th><th>결시</th><th style="width:28%">확인</th></tr></thead><tbody>
-      ${rs.map(([sn, r]) => { const a = ctx.am.get(r[0]); return `<tr><td>${sn}</td><td>${r[0]}</td><td class="${isTH(ctx.g, r[0]) ? 'th' : ''}">${esc(stuName(ctx.g, r[0]))}${thMark(ctx.g, r[0])}</td><td>${esc(r[1])}</td><td>${a ? esc(a.reason) : ''}</td><td></td></tr>`; }).join('')}
+      ${rs.map(([sn, r]) => { const a = ctx.am.get(r[0]); return `<tr><td>${sn}</td><td>${r[0]}</td><td class="${isTH(ctx.g, r[0]) ? 'th' : ''}">${esc(stuName(ctx.g, r[0]))}${thMark(ctx.g, r[0])}</td><td>${esc(r[1])}</td><td>${a ? esc(a.reason) : ctx.ns.has(r[0]) ? '<span class="nu-t">보건실 응시</span>' : ''}</td><td></td></tr>`; }).join('')}
       </tbody></table>${sign}</div>`;
   }
   return h;
@@ -1586,7 +1678,7 @@ function vSeat(v) {
   ${ctx ? `<div class="row small" style="margin:-4px 0 10px"><span class="muted">${esc(u.room)} 좌석: ${layoutText(ctx.layout)}${ctx.layout.over ? ` <b style="color:var(--warn)">(이 교시 ${ctx.layout.over}명이라 자동 확장)</b>` : ''}</span>${St.token ? '<button class="btn sm" data-act="go-seats">교실 좌석 설정 →</button>' : ''}</div>` : ''}
   ${ctx ? `<div class="grid2">
     <div class="screen-pg"><h3>1쪽 · 교실 자리배치표 <span class="muted small">(칠판을 바라본 방향)</span></h3><div class="small" style="margin-bottom:8px">${seatTitle(ctx)}</div>${seatGridHtml(ctx, 'student')}
-      <div class="legend"><span><i></i>응시</span><span><i style="background:#f6f7f9"></i>자습</span><span><i style="background:var(--bad-soft)"></i>결시(자리 유지)</span><span><i style="background:var(--th-soft);border-color:var(--th)"></i>통합반(통합지원반 별도 응시)</span></div></div>
+      <div class="legend"><span><i></i>응시</span><span><i style="background:#f6f7f9"></i>자습</span><span><i style="background:var(--bad-soft)"></i>결시(자리 유지)</span><span><i style="background:var(--th-soft);border-color:var(--th)"></i>통합반(통합지원반 별도 응시)</span><span><i style="background:var(--nu-soft);border-color:var(--nu)"></i>보건실 응시(자리 유지)</span></div></div>
     <div class="screen-pg"><h3>2쪽 · 교사 시선 <span class="muted small">(교탁에서 바라본 방향)</span></h3><div class="small" style="margin-bottom:8px">${seatTitle(ctx)}</div>${seatGridHtml(ctx, 'teacher')}</div>
   </div>` : '<div class="card muted">이 교시에 배치된 시험실이 없습니다.</div>'}`;
 }
@@ -1718,6 +1810,12 @@ function vPt(v) {
    이벤트 (위임)
    ========================================================= */
 const A = {};   // data-act 핸들러
+A['nurse-reload'] = async () => { try { await loadAbs(dateOf(St.ui.nurse.day), true); render(); toast('새로 불러왔습니다'); } catch (e) { toast(e.message, true); } };
+A['nurse-print'] = () => {
+  const u = St.ui.nurse, date = dateOf(u.day), rows = nurseRows(date, +u.day);
+  printHtml(`<div class="pg"><h1>${esc(P().title || '정기고사')} 보건실 응시 명단</h1><div class="subt">${u.day}일차 ${fmtDate(date)} · 원래 시험실·좌석은 그대로이며, 답안지는 원래 시험실 답안지와 합칩니다</div>${nurseTableHtml(rows, +u.day, { print: true })}
+    <div class="sign"><span>보건실 응시 ${new Set(rows.map(r => r.sid)).size}명</span><span>감독 ____________ (인)</span></div></div>`, 'A4');
+};
 A.tab = b => { St.tab = b.dataset.v; try { localStorage.setItem('exam_tab', St.tab); } catch (e) { } render(); window.scrollTo(0, 0); };
 A.mini = b => { St.mini[St.tab] = b.dataset.v; render(); window.scrollTo(0, 0); };
 A.logout = () => logout();
@@ -3006,6 +3104,58 @@ A['th-paste'] = async () => {
     ${dup.length ? `<p class="small" style="color:var(--warn)">동명이인이라 건너뜀(학번으로 다시 입력): ${esc(dup.join(', '))}</p>` : ''}`, { ok: '지정' });
   if (!ok) return;
   try { await saveTH(g, [...thSet(g), ...found.map(s => s.id)]); toast(`${found.length}명을 지정했습니다`); render(); } catch (e) { toast(e.message, true); }
+};
+
+/* =========================================================
+   담임교사 › 통합지원반 — 지원반 선생님용: 학생별 원래 시험실·좌석·과목 확인
+   (명단은 이 PC에만 저장 — 지원반 선생님 PC에서 직접 지정)
+   ========================================================= */
+function thRows(day) {
+  const out = [];
+  for (const g of grades()) {
+    const set = thSet(g); if (!set.size) continue;
+    for (const p of periodsOfDay(g, day)) {
+      const ix = idx(g, Core.slotKey(day, p));
+      for (const sid of set) {
+        const r = ix.get(sid); if (!r) continue;   // 그 교시 시험·자습이 없으면(하교) 제외
+        out.push({ g, sid, period: p, s: stuMap(g).get(sid) || { id: sid, name: '?' }, subj: r.subj || '', room: r.room || '', seat: r.seat || '' });
+      }
+    }
+  }
+  return out.sort((a, b) => a.period - b.period || a.g - b.g || a.sid - b.sid);
+}
+function thDayHtml(day, print) {
+  const rows = thRows(day);
+  return `<h3 style="margin:${print ? '6px 0 2px' : '0 0 2px'}">${dayLabel(day)}</h3>${rows.length ? nurseTableHtml(rows, day, { print }) : '<p class="muted small">이 날 시험(자습)이 있는 지정 학생이 없습니다.</p>'}`;
+}
+function vThView(v) {
+  const ds = days(), gs = grades();
+  if (!ds.length || !gs.length) return needSetup(v, '고사 일정 또는 학생 명단이 등록되지 않았습니다.');
+  const u = St.ui.thv || (St.ui.thv = {});
+  const n = gs.reduce((t, g) => t + thSet(g).size, 0);
+  if (!n) u.edit = true;   // 처음엔 지정 화면부터 (여러 명 누르는 동안 화면이 바뀌지 않게)
+  if (u.edit) {
+    v.innerHTML = `<div class="card"><div class="row"><h3 style="margin:0">통합지원반 학생 지정</h3><span class="right"></span>${n ? '<button class="btn pri" data-act="thv-edit" data-on="0">지정 끝 · 시험실 확인으로 →</button>' : ''}</div>
+      <p class="small" style="margin:6px 0 0">${n ? '' : '이 PC에는 아직 통합지원반 학생이 지정되어 있지 않습니다. '}아래에서 학생을 지정하면 <b>원래 배정된 시험실·좌석과 시험 과목</b>을 교시별로 볼 수 있습니다.</p></div><div id="thv-ed"></div>`;
+    sSpecial($('#thv-ed', v));
+    return;
+  }
+  ensure(u, 'day', ['all', ...ds.map(d => String(d.day))], String(todayDay() ?? 'all'));
+  const dl = u.day === 'all' ? ds.map(d => d.day) : [+u.day];
+  v.innerHTML = `<div class="card"><div class="row" style="align-items:flex-end">
+      <label class="f">고사 날짜${selectHtml('thv.day', [['all', '전체 일정'], ...ds.map(d => [d.day, dayLabel(d.day)])], u.day)}</label>
+      <span class="tag" style="background:var(--th-soft);color:var(--th)">이 PC 지정 학생 ${n}명</span>
+      <span class="right"></span>
+      <button class="btn" data-act="thv-edit" data-on="1">학생 지정·수정</button>
+      <button class="btn pri" data-act="thv-print">인쇄 (지원반 감독용)</button></div>
+      <p class="small muted" style="margin:8px 0 0">통합지원반 학생은 <b>원래 시험실 자리를 그대로 두고</b> 지원반 교실에서 시험을 봅니다. 끝난 뒤 답안지를 아래 <b>원래 시험실</b> 답안지와 합쳐 주세요.<br>🔒 명단은 서버에 올라가지 않고 이 PC(이 브라우저)에만 저장됩니다. 다른 PC에서는 다시 지정해야 하며, 시험이 끝나면 지정을 해제해 주세요.</p></div>
+    ${dl.map(d => `<div class="card">${thDayHtml(d)}</div>`).join('')}`;
+}
+A['thv-edit'] = b => { St.ui.thv.edit = b.dataset.on === '1'; render(); window.scrollTo(0, 0); };
+A['thv-print'] = () => {
+  const u = St.ui.thv, dl = u.day === 'all' ? days().map(d => d.day) : [+u.day];
+  printHtml(dl.map(d => `<div class="pg"><h1>${esc(P().title || '정기고사')} 통합지원반 응시 명단</h1><div class="subt">원래 시험실·좌석은 그대로이며, 답안지는 원래 시험실 답안지와 합칩니다</div>${thDayHtml(d, true)}
+    <div class="sign"><span></span><span>감독 ____________ (인)</span></div></div>`).join(''), 'A4');
 };
 
 /* =========================================================
