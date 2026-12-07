@@ -2126,7 +2126,7 @@ function planDraft() { if (!St.ui.planDraft) St.ui.planDraft = clone({ title: P(
 function collectPlan() {
   const d = planDraft();
   d.title = $('#pl-title')?.value ?? d.title; d.notice = $('#pl-notice')?.value ?? d.notice;
-  d.days = $$('[data-pday]').map(el => ({ day: +el.dataset.pday, date: el.value || null }));
+  d.days = $$('[data-pday]').map(el => { const m = $(`[data-pmeal="${el.dataset.pday}"]`); return { day: +el.dataset.pday, date: el.value || null, ...(m && !m.checked ? { noMeal: true } : {}) }; });
   d.periods = $$('[data-pper]').map(el => ({ p: +el.dataset.pper, start: $(`[data-ps="${el.dataset.pper}"]`).value, end: $(`[data-pe="${el.dataset.pper}"]`).value }));
   d.dayPeriods = d.dayPeriods || {};
   $$('[data-pdp]').forEach(el => { const [g, day] = el.dataset.pdp.split('|'); (d.dayPeriods[g] || (d.dayPeriods[g] = {}))[day] = Math.max(0, +el.value || 0); });
@@ -2138,10 +2138,11 @@ function sPlan(v) {
     <label class="f">시험 이름 (배치표·개인 시간표 제목)<input type="text" id="pl-title" value="${esc(d.title || '')}" placeholder="예: 2026학년도 2학기 1차 지필평가"></label></div>
   <div class="grid2">
     <div class="card"><h3>고사 날짜</h3>
-      <div class="help small">날짜와 함께 <b>학년별로 그날 시험 보는 교시 수</b>를 넣으세요. 시험 시간표 조합 찾기는 이 칸 수만큼 과목을 채웁니다.</div>
-      <table class="t"><thead><tr><th>일차</th><th>날짜</th>${grades().map(g => `<th class="num">${g}학년 교시 수</th>`).join('')}<th></th></tr></thead><tbody>
+      <div class="help small">날짜와 함께 <b>학년별로 그날 시험 보는 교시 수</b>를 넣으세요. 시험 시간표 조합 찾기는 이 칸 수만큼 과목을 채웁니다. <b>급식이 없는 날</b>은 '급식' 체크를 끄세요(그날은 급식 신청·출석부에 나오지 않습니다).</div>
+      <table class="t"><thead><tr><th>일차</th><th>날짜</th>${grades().map(g => `<th class="num">${g}학년 교시 수</th>`).join('')}<th>급식</th><th></th></tr></thead><tbody>
       ${d.days.map(x => `<tr><td><b>${x.day}일차</b></td><td><input type="date" data-pday="${x.day}" value="${esc(x.date || '')}"> <span class="small muted">${x.date ? fmtDate(x.date, true) : ''}</span></td>
         ${grades().map(g => `<td class="num"><input type="number" min="0" max="8" style="width:58px" data-pdp="${g}|${x.day}" value="${((d.dayPeriods || {})[g] || {})[x.day] ?? d.periods.length}"></td>`).join('')}
+        <td><label class="small"><input type="checkbox" data-pmeal="${x.day}" ${x.noMeal ? '' : 'checked'}> 있음</label></td>
         <td><button class="btn sm bad" data-act="pl-delday" data-d="${x.day}">삭제</button></td></tr>`).join('') || '<tr><td colspan="3" class="muted">날짜가 없습니다.</td></tr>'}
       </tbody></table><div class="sp"></div><button class="btn" data-act="pl-addday">+ 일차 추가</button></div>
     <div class="card"><h3>교시 시간</h3>
@@ -3235,7 +3236,7 @@ A['thv-print'] = () => {
    급식 신청 (담임) · 급식 현황 / 시청각실 출석부 (고사본부)
    ========================================================= */
 const MEAL_WAIT_NOTE = '1·2교시에 시험이 끝나는 학생은 3교시 종료 후 급식 전까지 시청각실에서 대기합니다(하교했다가 다시 오는 것은 불가).';
-function mealDays() { return days().filter(d => d.date); }
+function mealDays() { return days().filter(d => d.date && !d.noMeal); }   // 급식 없는 날(고사 일정에서 체크 해제) 제외
 async function loadMeals(force) {
   if (St.meals && !force) return St.meals;
   const ds = mealDays(); const m = {};
