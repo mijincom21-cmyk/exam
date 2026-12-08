@@ -432,6 +432,19 @@ header.top .ttl small{font-size:12px;font-weight:600;opacity:.75;letter-spacing:
 .st-empty{background:repeating-linear-gradient(45deg,#e9ebef,#e9ebef 4px,#f3f4f6 4px,#f3f4f6 8px)}
 .pg .st-t{font-size:10.5px} .pg .st-com{font-size:12px;height:24px}
 
+/* 급식 신청: 한 화면에 (두 줄 배치·작은 칸) */
+.ml-days{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:10px}
+.ml-day{display:flex;align-items:center;gap:4px;font-size:13px}
+.ml-split{display:flex;gap:14px;align-items:flex-start}
+.ml-split>table{flex:1;min-width:0}
+table.ml th,table.ml td{padding:2px 4px}
+table.ml th.mh{text-align:center;line-height:1.2}
+table.ml td.mc{padding:2px 3px}
+table.ml .mbtn{flex-direction:row;justify-content:center;gap:6px;min-width:0;padding:3px 4px;border-radius:6px;white-space:nowrap}
+table.ml .mbtn .e{font-size:10.5px}
+@media (max-width:900px){.ml-split{flex-direction:column}.ml-split>table{width:100%}}
+table.ml td{vertical-align:middle}
+
 </style>
 </head>
 <body>
@@ -1153,15 +1166,39 @@ async function checkVersions(force) {
     removed.forEach(k => { delete St.docs[k]; delete St.vers[k]; });
     if (changed.length) await loadDocs(changed); else St.memo = {};
     if (curView() === 'admin') toast('다른 화면에서 설정이 변경되어 새로 불러왔습니다.');
-    render();
+    force ? render() : softRender();
   } catch (e) { /* 조용히 무시 */ }
 }
-async function loadAbs(date, force) {
+async function loadAbs(date, force, guard) {
   if (!date) return [];
   if (!force && St.abs[date]) return St.abs[date];
-  St.abs[date] = await rpc('list_absences', { p_from: date, p_to: date });
-  St.subs[date] = await rpc('list_submissions', { p_date: date });
-  return St.abs[date];
+  const ab = await rpc('list_absences', { p_from: date, p_to: date });
+  const sb = await rpc('list_submissions', { p_date: date });
+  if (guard && !guard()) return null;
+  St.abs[date] = ab; St.subs[date] = sb;
+  return ab;
+}
+// 이 화면에서 무언가 바꿀 때마다 +1 (뒤에서 받아온 옛 자료가 방금 누른 것을 덮어쓰지 않게)
+const bumpLocal = () => { St.localSeq = (St.localSeq || 0) + 1; };
+// 다른 선생님이 바꿨다는 실시간 알림 → '불러오는 중' 화면 없이 뒤에서 조용히 다시 받아와 반영 (여러 알림은 묶어서 한 번)
+const BG = {};
+function bgReload(key, views, load) {
+  clearTimeout(BG[key]);
+  BG[key] = setTimeout(async () => {
+    const seq = St.localSeq || 0;
+    let r; try { r = await load(() => (St.localSeq || 0) === seq); } catch (e) { return; }
+    if (r === null) return bgReload(key, views, load);   // 그 사이 직접 누른 것이 있으면 조금 뒤 다시
+    if (views.includes(curView())) softRender();
+  }, 700);
+}
+// 다른 선생님 때문에 다시 그릴 때: 지금 입력 중(글자 칸·선택 상자)이거나 팝업·확인창이 열려 있으면 끝날 때까지 미룸
+let softTimer = null;
+function softRender() {
+  clearTimeout(softTimer);
+  const a = document.activeElement;
+  const busy = (a && a.closest && a.closest('#view') && a.matches('input,textarea,select')) || $('.pop') || $('.modal-bg');
+  if (busy) { softTimer = setTimeout(softRender, 1500); return; }
+  render();
 }
 
 /* ---------- 로그인 / 세션 ---------- */
@@ -1178,8 +1215,8 @@ async function enterSchool(code) {
   await Api.rtStart(St.code, {
     onMsg: m => {
       if (m.t === 'doc') checkVersions();
-      if (m.t === 'abs' && m.date) { delete St.abs[m.date]; if (['hq', 'abs', 'seat'].includes(curView())) render(); }
-      if (m.t === 'meal') { St.meals = null; if (['meal', 'matt'].includes(curView())) render(); }
+      if (m.t === 'abs' && m.date && St.abs[m.date]) bgReload('abs' + m.date, ['hq', 'abs', 'seat', 'nurse'], gd => loadAbs(m.date, true, gd));
+      if (m.t === 'meal' && St.meals) bgReload('meal', ['meal', 'matt'], gd => loadMeals(true, gd));
     },
     onPresence: n => { St.presence = n; hdr(); },
     onStatus: ok => { St.online = ok; hdr(); },
@@ -1260,8 +1297,22 @@ function curView() {
   if (!MINIS[St.tab]) return St.tab === 'admin' ? 'admin' : 'abs';
   const m = St.mini[St.tab]; return MINIS[St.tab].some(x => x[0] === m) ? m : (St.mini[St.tab] = MINIS[St.tab][0][0]);
 }
+let lastViewKey = '';
 function render() {
   if (!St.code) return;
+  // 같은 화면을 다시 그릴 때는 스크롤 위치(페이지·표 안쪽)를 그대로 유지 — 누를 때마다 위로 튀지 않게
+  const vkey = St.tab + '/' + curView(), keep = vkey === lastViewKey, sy = window.scrollY;
+  const SCR = '#view .tbl-wrap, #view .sx-tt-wrap, #view [style*="overflow"]';
+  const inner = keep ? $$(SCR).map(e => [e.scrollTop, e.scrollLeft]) : [];
+  try { renderBody(); } finally {
+    lastViewKey = St.tab + '/' + curView();
+    if (keep && lastViewKey === vkey) {
+      $$(SCR).forEach((e, i) => { if (inner[i]) { e.scrollTop = inner[i][0]; e.scrollLeft = inner[i][1]; } });
+      if (Math.abs(window.scrollY - sy) > 1) window.scrollTo(0, sy);
+    }
+  }
+}
+function renderBody() {
   hdr();
   if (!TABS.some(t => t[0] === St.tab)) St.tab = 'ht';
   document.body.dataset.tab = St.tab;   // 큰 탭마다 색
@@ -1442,6 +1493,7 @@ function absPop(btn) {
 async function setAbsence(g, sid, day, periods, reason, memoTxt, quiet) {
   const date = dateOf(day), s = stuMap(g).get(sid) || {};
   const list = Array.isArray(periods) ? periods : [periods];
+  bumpLocal();
   try {
     for (const period of list) {
       const r = idx(g, Core.slotKey(day, period)).get(sid) || {};
@@ -1459,6 +1511,7 @@ async function setAbsence(g, sid, day, periods, reason, memoTxt, quiet) {
 async function setNurse(g, sid, day, periods, on, quiet, shown) {
   const date = dateOf(day), s = stuMap(g).get(sid) || {};
   try {
+    bumpLocal();
     for (const p of periods) await rpc('mark_submission', { p_date: date, p_period: p, p_unit: nurseUnit(g, sid), p_done: on });
     await loadAbs(date, true);
     Api.rtSend({ t: 'abs', date });
@@ -3237,17 +3290,19 @@ A['thv-print'] = () => {
    ========================================================= */
 const MEAL_WAIT_NOTE = '1·2교시에 시험이 끝나는 학생은 3교시 종료 후 급식 전까지 시청각실에서 대기합니다(하교했다가 다시 오는 것은 불가).';
 function mealDays() { return days().filter(d => d.date && !d.noMeal); }   // 급식 없는 날(고사 일정에서 체크 해제) 제외
-async function loadMeals(force) {
+// guard: 다 받아온 뒤 반영해도 되는지(그 사이 이 화면에서 누른 것이 있으면 false → 반영 안 함)
+async function loadMeals(force, guard) {
   if (St.meals && !force) return St.meals;
-  const ds = mealDays(); const m = {};
+  const ds = mealDays(); const m = {}, subs = {};
   if (ds.length) {
     const dates = ds.map(d => d.date).sort();
     const rows = await rpc('list_meals', { p_from: dates[0], p_to: dates[dates.length - 1] });
     ds.forEach(d => m[d.date] = new Map());
     rows.forEach(r => { const k = String(r.date).slice(0, 10); (m[k] || (m[k] = new Map())).set(+r.sid, r); });
-    for (const d of ds) St.subs[d.date] = await rpc('list_submissions', { p_date: d.date });
+    for (const d of ds) subs[d.date] = await rpc('list_submissions', { p_date: d.date });
   }
-  St.meals = m; return m;
+  if (guard && !guard()) return null;
+  Object.assign(St.subs, subs); St.meals = m; return m;
 }
 const mealMap = date => (St.meals && St.meals[date]) || new Map();
 // 그날 학생의 마지막 '시험' 교시 (자습 제외, 시험 없으면 0)
@@ -3285,20 +3340,24 @@ function vMealCls(v, modeSel) {
       <label class="f">학년${selectHtml('meal.grade', gs.map(x => [x, x + '학년']), u.grade)}</label>
       <label class="f">학급${selectHtml('meal.cls', cl.map(x => [x, x + '반']), u.cls)}</label>
       <button class="btn" data-act="meal-reload">↻ 새로고침</button></div>
-    <p class="small muted" style="margin:8px 0 0">급식을 먹는 학생의 칸을 누르면 <b>신청 ↔ 취소</b>되고 바로 저장됩니다. 칸 위의 글자는 그날 그 학생의 <b>시험이 끝나는 교시</b>입니다. 급식은 3교시 후(4교시 시험이 있는 학생은 4교시 후)에 먹으며, ${MEAL_WAIT_NOTE}</p></div>
-  <div class="card"><div class="tbl-wrap"><table class="t ml"><thead><tr><th style="width:44px">번호</th><th>이름</th>
-    ${cols.map(({ d, has, mm }) => { const n = list.filter(s => mm.has(s.id)).length; return `<th style="text-align:center">${d.day}일차 ${fmtDate(d.date, true)}<br>${has ? `<span class="tag ${n ? 'ok' : ''}">신청 ${n}명</span> <button class="btn sm" data-act="meal-all" data-date="${d.date}" data-on="1">전체</button><button class="btn sm" data-act="meal-all" data-date="${d.date}" data-on="0">해제</button>` : '<span class="muted small">시험 없음</span>'}</th>`; }).join('')}</tr></thead>
-    <tbody>${list.map(s => `<tr><td>${s.num}</td><td class="nowrap">${esc(s.name)}</td>${cols.map(({ d, has, mm }) => {
-      const ep = endP(g, s.id, d.day), on = mm.has(s.id);
-      return `<td class="mc"><button class="mbtn ${on ? 'on' : ''}" data-act="meal-tog" data-date="${d.date}" data-sid="${s.id}" ${has || on ? '' : 'disabled'}><span class="e eg${ep}">${endLabel(ep)}</span><span>${on ? '✓ 신청' : '—'}</span></button></td>`;
-    }).join('')}</tr>`).join('') || `<tr><td colspan="${2 + cols.length}" class="muted">학생이 없습니다.</td></tr>`}</tbody></table></div>
+    <p class="small muted" style="margin:8px 0 0">급식을 먹는 학생의 칸을 누르면 <b>신청 ↔ 취소</b>되고 바로 저장됩니다. 칸 왼쪽의 'n교시'는 그날 그 학생의 <b>시험이 끝나는 교시</b>입니다. 급식은 3교시 후(4교시 시험이 있는 학생은 4교시 후)에 먹으며, ${MEAL_WAIT_NOTE}</p></div>
+  <div class="card">
+    <div class="ml-days">${cols.map(({ d, has, mm }) => { const n = list.filter(s => mm.has(s.id)).length; return `<div class="ml-day"><b>${d.day}일차 ${fmtDate(d.date, true)}</b> ${has ? `<span class="tag ${n ? 'ok' : ''}">신청 ${n}명</span> <button class="btn sm" data-act="meal-all" data-date="${d.date}" data-on="1">전체</button><button class="btn sm" data-act="meal-all" data-date="${d.date}" data-on="0">해제</button>` : '<span class="muted small">시험 없음</span>'}</div>`; }).join('')}</div>
+    <div class="ml-split">${(() => {   // 한 화면에 다 보이도록 번호 앞쪽 절반 | 뒤쪽 절반 두 줄로
+      const half = Math.ceil(list.length / 2), parts = list.length > 12 ? [list.slice(0, half), list.slice(half)] : [list];
+      return parts.map(part => `<table class="t ml"><thead><tr><th style="width:38px">번호</th><th>이름</th>${cols.map(({ d }) => `<th class="mh">${d.day}일차<br><span class="small muted">${fmtDate(d.date, true)}</span></th>`).join('')}</tr></thead>
+      <tbody>${part.map(s => `<tr><td>${s.num}</td><td class="nowrap">${esc(s.name)}</td>${cols.map(({ d, has, mm }) => {
+        const ep = endP(g, s.id, d.day), on = mm.has(s.id);
+        return `<td class="mc"><button class="mbtn ${on ? 'on' : ''}" data-act="meal-tog" data-date="${d.date}" data-sid="${s.id}" ${has || on ? '' : 'disabled'} title="${endLabel(ep)}"><span class="e eg${ep}">${ep ? ep + '교시' : '없음'}</span><span class="st">${on ? '✓ 신청' : '—'}</span></button></td>`;
+      }).join('')}</tr>`).join('')}</tbody></table>`).join('');
+    })() || '<p class="muted">학생이 없습니다.</p>'}</div>
     <div class="row" style="margin-top:12px">${done ? `<span class="tag ok">✓ 입력 완료</span><button class="btn sm" data-act="meal-submit" data-done="0">완료 취소</button>` : '<button class="btn pri" data-act="meal-submit" data-done="1">입력 완료 (고사본부에 알림)</button><span class="small muted">신청자가 없어도 완료를 눌러 주세요.</span>'}</div></div>`;
 }
 async function setMeals(date, studs, on) {
   const rows = studs.map(({ g, s }) => ({ sid: s.id, grade: g, cls: s.cls, num: s.num, name: s.name }));
   const mm = St.meals[date] || (St.meals[date] = new Map());
   rows.forEach(r => on ? mm.set(r.sid, Object.assign({ date }, r)) : mm.delete(r.sid));
-  render();
+  bumpLocal(); render();
   try { await rpc('set_meals', { p_date: date, p_on: on, p_rows: rows }); Api.rtSend({ t: 'meal', date }); }
   catch (e) { toast('저장 실패: ' + e.message, true); await loadMeals(true).catch(() => { }); render(); }
 }
@@ -3366,7 +3425,7 @@ A['meal-att'] = async b => {
   const date = b.dataset.date, sid = +b.dataset.sid, on = !mealAtt(date).has(sid), unit = 'MA:' + sid;
   const L = St.subs[date] || (St.subs[date] = []);
   if (on) L.push({ date, period: 0, unit, submitted_at: nowIso() }); else St.subs[date] = L.filter(x => !(x.period == 0 && x.unit === unit));
-  render();
+  bumpLocal(); render();
   try { await rpc('mark_submission', { p_date: date, p_period: 0, p_unit: unit, p_done: on }); Api.rtSend({ t: 'meal', date }); }
   catch (e) { toast('저장 실패: ' + e.message, true); await loadMeals(true).catch(() => { }); render(); }
 };
