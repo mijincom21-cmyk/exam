@@ -1010,7 +1010,7 @@ const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const St = {
   code: null, name: '', token: null, docs: {}, vers: {}, memo: {}, abs: {}, subs: {}, meals: null,
   tab: (() => { try { return localStorage.getItem('exam_tab') || 'ht'; } catch (e) { return 'ht'; } })(), mini: { ht: 'abs', sv: 'abs', hq: 'hq' }, sub: 'roster', presence: 1, online: false, lastAct: Date.now(),
-  ui: { abs: { mode: 'class' }, hq: {}, seat: { tview: true, list: true }, pt: { per: 2, cls: 'all' }, tt: {}, assign: {}, tr: {}, rl: {}, meal: {}, th: {}, thv: {}, nurse: {} },
+  ui: { abs: { mode: 'class' }, hq: {}, seat: { sview: 'b', list: true }, pt: { per: 2, cls: 'all' }, tt: {}, assign: {}, tr: {}, rl: {}, meal: {}, th: {}, thv: {}, nurse: {} },
   pending: {},
 };
 
@@ -1671,12 +1671,12 @@ function seatCtx(g, day, period, room) {
   const ns = date ? nurseSet(date, period) : new Set();
   return { g, day, period, room, rows, date, am, ns, bySeat, n, subjCnt, layout };
 }
-function seatGridHtml(ctx, view, { print = false } = {}) {
+function seatGridHtml(ctx, view, { print = false, land = false } = {}) {
   const grid = Core.seatGrid(ctx.n, ctx.layout.counts, ctx.layout.start);
   let cells = grid.cells.map(r => r.slice());
   if (view === 'teacher') cells = cells.reverse().map(r => r.reverse());
   const multi = Object.keys(ctx.subjCnt).length > 1;
-  const sh = print ? Math.max(12, Math.min(30, Math.floor(205 / cells.length) - 2)) + 'mm' : '';
+  const sh = print ? (land ? Math.max(10, Math.min(26, Math.floor(142 / cells.length) - 2)) : Math.max(12, Math.min(30, Math.floor(205 / cells.length) - 2))) + 'mm' : '';   // 가로 인쇄는 세로 높이가 짧음
   const html = cells.map(row => row.map(sn => {
     if (sn === null) return '<div class="seat nodesk"></div>';
     const r = sn ? ctx.bySeat.get(sn) : null;
@@ -1695,13 +1695,15 @@ function seatTitle(ctx) {
   const sub = Object.entries(ctx.subjCnt).map(([s, n]) => `${s} ${n}명`).join(' · ');
   return `${ctx.day}일차 ${fmtDate(ctx.date)} ${ctx.period}교시 · <b>${esc(ctx.room)}</b> · ${esc(sub)}`;
 }
-function seatPages(ctx, { tview, list }) {
+function seatPages(ctx, { tview, sview, list }) {
+  const which = sview || (tview ? 'b' : 's');   // s: 학생 시선만, t: 교사 시선만, b: 둘 다
   const t = esc(P().title || '정기고사');
   const ex = ctx.rows.filter(r => r[1] !== '자습').length, ab = ctx.rows.filter(r => r[1] !== '자습' && ctx.am.has(r[0])).length;
   const nth = ctx.rows.filter(r => r[1] !== '자습' && isTH(ctx.g, r[0])).length, nnu = ctx.rows.filter(r => r[1] !== '자습' && ctx.ns.has(r[0]) && !ctx.am.has(r[0])).length;
   const sign = `<div class="sign"><span>응시 ${ex}명 · 결시 ${ab}명 · 실응시 ${ex - ab}명${nth ? ` <span class="th-t">(통합반 ${nth}명 별도 응시 포함)</span>` : ''}${nnu ? ` <span class="nu-t">(보건실 ${nnu}명 별도 응시 포함)</span>` : ''}</span><span>정감독 ____________ (인)　부감독 ____________ (인)</span></div>`;
-  let h = `<div class="pg"><h1>${t} 자리배치표</h1><div class="subt">${seatTitle(ctx)} <span style="font-size:11px">(학생이 칠판을 바라본 방향)</span></div>${seatGridHtml(ctx, 'student', { print: true })}${sign}</div>`;
-  if (tview) h += `<div class="pg"><h1>${t} 자리배치표 (교사 시선)</h1><div class="subt">${seatTitle(ctx)} <span style="font-size:11px">(교탁에서 바라본 방향 · 상하좌우 반전)</span></div>${seatGridHtml(ctx, 'teacher', { print: true })}${sign}</div>`;
+  const land = St.ui.seat.orient === 'l', lc = land ? ' land' : '';   // 가로 인쇄: 자리배치도 쪽만 가로(명단은 세로 유지)
+  let h = which === 't' ? '' : `<div class="pg${lc}"><h1>${t} 자리배치표</h1><div class="subt">${seatTitle(ctx)} <span style="font-size:11px">(학생이 칠판을 바라본 방향)</span></div>${seatGridHtml(ctx, 'student', { print: true, land })}${sign}</div>`;
+  if (which !== 's') h += `<div class="pg${lc}"><h1>${t} 자리배치표 (교사 시선)</h1><div class="subt">${seatTitle(ctx)} <span style="font-size:11px">(교탁에서 바라본 방향 · 상하좌우 반전)</span></div>${seatGridHtml(ctx, 'teacher', { print: true, land })}${sign}</div>`;
   if (list) {
     const rs = [...ctx.bySeat.entries()].sort((a, b) => a[0] - b[0]);
     h += `<div class="pg fit"><h1>${t} 시험실 명단</h1><div class="subt">${seatTitle(ctx)}</div>
@@ -1735,10 +1737,11 @@ function vSeat(v) {
     <label class="f">시험실${selectHtml('seat.room', rooms.length ? rooms.map(r => [r.room, `${r.room} (${r.n}명)`]) : [['', '-']], u.room)}</label>
   </div>
   <div class="row" style="margin-top:10px">
-    <label class="chk"><input type="checkbox" data-bind="seat.tview" ${u.tview ? 'checked' : ''}> 교사 시선 배치표 포함</label>
+    <label class="f">배치표${selectHtml('seat.sview', [['s', '학생 시선만 (칠판을 바라본 방향)'], ['t', '교사 시선만 (교탁에서 본 방향)'], ['b', '둘 다']], u.sview || (u.tview ? 'b' : 's'))}</label>
     <label class="chk"><input type="checkbox" data-bind="seat.list" ${u.list ? 'checked' : ''}> 시험실 명단 포함</label>
     <span class="right"></span>
     <label class="f">용지${selectHtml('seat.paper', paperOpts, u.paper || 'A4')}</label>
+    <label class="f">방향${selectHtml('seat.orient', [['p', '세로'], ['l', '가로']], u.orient || 'p')}</label>
     <button class="btn pri" data-act="seat-print" ${ctx ? '' : 'disabled'}>이 시험실 인쇄</button>
     <button class="btn" data-act="seat-print-all" ${rooms.length ? '' : 'disabled'}>이 교시 전체 시험실 인쇄 (${rooms.length}실)</button>
   </div>
@@ -1763,7 +1766,8 @@ function printHtml(html, paper, base) {
   PAGEW = w - 2 * m;
   root.innerHTML = `<style>@page{size:${w}mm ${h}mm;margin:${m}mm}
     .pg.fit{min-height:${fitH}mm;display:flex;flex-direction:column}
-    .pg.fit>table.pt{flex:1 1 auto}</style><div style="zoom:${z}">${html}</div>`;
+    .pg.fit>table.pt{flex:1 1 auto}
+    @page land{size:${h}mm ${w}mm;margin:${m}mm} .pg.land{page:land}</style><div style="zoom:${z}">${html}</div>`;
   fitPages(root, +fitH);
   setTimeout(() => { window.print(); }, 60);
 }
