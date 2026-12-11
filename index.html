@@ -1704,7 +1704,7 @@ function seatPages(ctx, { tview, list }) {
   if (tview) h += `<div class="pg"><h1>${t} 자리배치표 (교사 시선)</h1><div class="subt">${seatTitle(ctx)} <span style="font-size:11px">(교탁에서 바라본 방향 · 상하좌우 반전)</span></div>${seatGridHtml(ctx, 'teacher', { print: true })}${sign}</div>`;
   if (list) {
     const rs = [...ctx.bySeat.entries()].sort((a, b) => a[0] - b[0]);
-    h += `<div class="pg"><h1>${t} 시험실 명단</h1><div class="subt">${seatTitle(ctx)}</div>
+    h += `<div class="pg fit"><h1>${t} 시험실 명단</h1><div class="subt">${seatTitle(ctx)}</div>
       <table class="pt roster"><thead><tr><th>좌석</th><th>학번</th><th>이름</th><th>과목</th><th>결시</th><th style="width:28%">확인</th></tr></thead><tbody>
       ${rs.map(([sn, r]) => { const a = ctx.am.get(r[0]); return `<tr><td>${sn}</td><td>${r[0]}</td><td class="${isTH(ctx.g, r[0]) ? 'th' : ''}">${esc(stuName(ctx.g, r[0]))}${thMark(ctx.g, r[0])}</td><td>${esc(r[1])}</td><td>${a ? esc(a.reason) : ctx.ns.has(r[0]) ? '<span class="nu-t">보건실 응시</span>' : ''}</td><td></td></tr>`; }).join('')}
       </tbody></table>${sign}</div>`;
@@ -1758,7 +1758,11 @@ function printHtml(html, paper, base) {
   base = base || 'A4'; paper = PAPER[paper] ? paper : base;
   const [w, h] = PAPER[paper], z = w / PAPER[base][0], m = (PAPER[base][2] * z).toFixed(1);
   const root = $('#print-root');
-  root.innerHTML = `<style>@page{size:${w}mm ${h}mm;margin:${m}mm}</style><div style="zoom:${z}">${html}</div>`;
+  // .pg.fit: 표가 한 장을 꽉 채우도록 쪽 높이만큼 늘림(행 높이를 고르게 키움). 내용이 더 길면 늘리지 않음
+  const fitH = ((h - 2 * m) / z - 6).toFixed(1);
+  root.innerHTML = `<style>@page{size:${w}mm ${h}mm;margin:${m}mm}
+    .pg.fit{min-height:${fitH}mm;display:flex;flex-direction:column}
+    .pg.fit>table.pt{flex:1 1 auto}</style><div style="zoom:${z}">${html}</div>`;
   setTimeout(() => { window.print(); }, 60);
 }
 window.addEventListener('afterprint', () => { $('#print-root').innerHTML = ''; });
@@ -2917,7 +2921,7 @@ function roomSheetBlock(g, day, room, print) {
       return `<td class="${th}">${r[0]}</td><td class="rs-nm${th}${long ? ' rs-long' : ''}">${name(r[0])}${tag}</td>`;
     }).join('')}</tr>`;
   }).join('');
-  return `<div class="${print ? 'pg rs' : 'screen-pg pg rs'}">
+  return `<div class="${print ? 'pg rs fit' : 'screen-pg pg rs'}">
     <h1>시험실 좌석배치표</h1>
     <div class="rs-head"><span><b>${day}일차</b> ${fmtDate(dateOf(day))}</span><span class="rs-ttl">${t}</span><span>시험실 <b class="rs-room">${esc(room)}</b></span></div>
     <table class="pt rs-t"><thead>
