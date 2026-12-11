@@ -1760,12 +1760,36 @@ function printHtml(html, paper, base) {
   const root = $('#print-root');
   // .pg.fit: 표가 한 장을 꽉 채우도록 쪽 높이만큼 늘림(행 높이를 고르게 키움). 내용이 더 길면 늘리지 않음
   const fitH = ((h - 2 * m) / z - 6).toFixed(1);
+  PAGEW = w - 2 * m;
   root.innerHTML = `<style>@page{size:${w}mm ${h}mm;margin:${m}mm}
     .pg.fit{min-height:${fitH}mm;display:flex;flex-direction:column}
     .pg.fit>table.pt{flex:1 1 auto}</style><div style="zoom:${z}">${html}</div>`;
+  fitPages(root, +fitH);
   setTimeout(() => { window.print(); }, 60);
 }
 window.addEventListener('afterprint', () => { $('#print-root').innerHTML = ''; });
+// 브라우저마다 인쇄 화면에서 표 늘리기가 다르게 될 수 있어, 화면 밖에서 실제 높이를 재어 행 높이를 직접 지정
+function fitPages(root, fitH) {
+  const pgs = $$('.pg.fit', root); if (!pgs.length) return;
+  const wrap = root.lastElementChild, old = root.getAttribute('style') || '';
+  root.setAttribute('style', 'display:block;position:absolute;left:-99999px;top:0;width:' + (PAGEW || 190) + 'mm;visibility:hidden');
+  try {
+    const ruler = document.createElement('div'); ruler.style.cssText = 'height:100mm;width:1px'; wrap.appendChild(ruler);
+    const pxmm = ruler.getBoundingClientRect().height / 100; ruler.remove();
+    if (!(pxmm > 0)) return;
+    for (const pg of pgs) {
+      pg.style.minHeight = 'auto'; pg.style.display = 'block';
+      const cur = pg.getBoundingClientRect().height / pxmm, extra = fitH - cur;
+      const rows = $$('table.pt tbody tr', pg);
+      if (extra > 1 && rows.length) {
+        const add = extra / rows.length, hs = rows.map(tr => tr.getBoundingClientRect().height / pxmm);
+        rows.forEach((tr, i) => { tr.style.height = (hs[i] + add).toFixed(2) + 'mm'; });
+      }
+      pg.style.minHeight = ''; pg.style.display = '';
+    }
+  } finally { root.setAttribute('style', old); }
+}
+let PAGEW = 0;
 
 /* =========================================================
    반별 배정표 (담임용: 일자별 · 반 학생 × 교시 → 과목/시험실/좌석)
